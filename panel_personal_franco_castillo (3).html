@@ -1,0 +1,2653 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Panel Personal — Franco Castillo</title>
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Panel Franco" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      backdrop-filter: blur(12px);
+    }
+    .nav-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .nav-scroll {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="range"] {
+      accent-color: #10b981;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b0f19]/90 backdrop-blur-md">
+    <div class="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-extrabold text-slate-950 text-sm shrink-0 shadow-lg shadow-emerald-950/50">
+          FC
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">Panel Personal — Franco</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span id="live-date-label" class="truncate">Cargando fecha...</span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-500/20 shrink-0">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+              Historial activo
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-cloud-auth" type="button" title="Sincronizar con Google / Firebase" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 transition">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span id="cloud-auth-label">Conectar nube</span>
+        </button>
+        <button id="btn-export-json" type="button" title="Exportar respaldo JSON" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-800/70 px-2.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700/80 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Respaldo</span>
+        </button>
+        <label for="input-import-json" title="Importar respaldo JSON" class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-800/70 px-2.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700/80 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Importar</span>
+        </label>
+        <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+      </div>
+    </div>
+
+    <!-- Desktop Navigation + Date Bar -->
+    <div class="mx-auto max-w-6xl px-4 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <!-- Tabs (Desktop) -->
+      <nav id="desktop-nav" class="hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button data-tab="hoy" type="button" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Hoy
+        </button>
+        <button data-tab="nutricion" type="button" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="utensils" class="w-3.5 h-3.5"></i> Nutrición
+        </button>
+        <button data-tab="entrenamiento" type="button" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="dumbbell" class="w-3.5 h-3.5"></i> Rutina &amp; Fútbol
+        </button>
+        <button data-tab="reporte" type="button" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Reporte Mensual
+        </button>
+        <button data-tab="proyectos" type="button" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i> Proyectos
+        </button>
+      </nav>
+
+      <!-- Global Date Switcher -->
+      <div class="flex items-center justify-between sm:justify-end gap-2 bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-slate-800">
+        <button id="btn-prev-day" type="button" aria-label="Día anterior" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 transition">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <div class="flex items-center gap-2">
+          <input id="date-picker" type="date" class="bg-transparent text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer" />
+          <span id="date-badge" class="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">HOY</span>
+        </div>
+        <button id="btn-next-day" type="button" aria-label="Día siguiente" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 transition">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-go-today" type="button" class="hidden ml-1 rounded-lg bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/30 transition">
+          Ir a hoy
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-6xl px-4 py-5 space-y-6">
+    <!-- Historical banner when viewing past date -->
+    <div id="past-day-banner" class="hidden rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <i data-lucide="history" class="w-4 h-4 text-amber-400 shrink-0"></i>
+        <span id="past-day-text">Estás viendo un registro histórico. Cualquier cambio se guardará en esta fecha.</span>
+      </div>
+      <button id="btn-banner-today" type="button" class="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 font-semibold text-amber-100 hover:bg-amber-500/30 transition">
+        Volver a hoy
+      </button>
+    </div>
+
+    <!-- TAB 1: HOY -->
+    <section id="view-hoy" class="tab-view space-y-5 fade-in">
+      <!-- Top KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+            <span>Progreso del día</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-day-score" class="text-2xl font-extrabold text-white">0%</span>
+            <span id="kpi-day-status" class="text-[11px] text-slate-400">Sin marcar</span>
+          </div>
+          <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="kpi-day-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+            <span>Proteína / Calorías</span>
+            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div class="text-xl font-extrabold text-white"><span id="kpi-protein">0</span>g <span class="text-xs font-medium text-slate-400">/ <span id="kpi-protein-target">130</span>g</span></div>
+          <div class="mt-1 text-xs text-slate-400"><span id="kpi-kcal" class="text-slate-200 font-semibold">0</span> / <span id="kpi-kcal-target">2550</span> kcal</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+            <span>Semana activa</span>
+            <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div>
+              <div class="text-base sm:text-lg font-extrabold text-white"><span id="kpi-week-strength">0</span><span class="text-xs text-slate-400 font-medium">/4</span></div>
+              <div class="text-[10px] text-slate-400">Fuerza</div>
+            </div>
+            <div class="h-7 w-px bg-slate-800"></div>
+            <div>
+              <div class="text-base sm:text-lg font-extrabold text-sky-300"><span id="kpi-week-football">0</span><span class="text-xs text-slate-400 font-medium">/2</span></div>
+              <div class="text-[10px] text-slate-400">Fútbol</div>
+            </div>
+            <div class="h-7 w-px bg-slate-800"></div>
+            <div>
+              <div class="text-base sm:text-lg font-extrabold text-orange-300"><span id="kpi-week-run">0</span><span class="text-[10px] text-slate-400 font-medium">km</span></div>
+              <div class="text-[10px] text-slate-400">Correr</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+            <span>Base histórica</span>
+            <i data-lucide="database" class="w-4 h-4 text-violet-400"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-white"><span id="kpi-total-days">0</span> <span class="text-xs font-medium text-slate-400">días</span></div>
+          <div class="mt-1 text-[11px] text-slate-400">Racha actual: <span id="kpi-streak" class="text-emerald-300 font-semibold">0 días</span></div>
+        </div>
+      </div>
+
+      <!-- Main 2-column grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Left 2 cols: Quick Daily Checklist -->
+        <div class="lg:col-span-2 space-y-5">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-white">Registro diario de comidas y hábitos</h2>
+                <p class="text-xs text-slate-400">Cada fecha guarda su propio historial; a las 00:00 inicia un nuevo día sin borrar el anterior.</p>
+              </div>
+              <button data-goto-tab="nutricion" type="button" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 shrink-0">Editar macros &rarr;</button>
+            </div>
+
+            <div id="hoy-meals-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4"></div>
+
+            <!-- Creatine, Water, Sleep -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-800/80">
+              <button id="btn-toggle-creatine" type="button" class="flex items-center justify-between rounded-xl border p-3.5 transition text-left">
+                <div>
+                  <div class="text-xs font-semibold text-white">Creatina 5g</div>
+                  <div id="creatine-sub" class="text-[11px] text-slate-400">Pendiente hoy</div>
+                </div>
+                <div id="creatine-icon" class="h-8 w-8 rounded-lg flex items-center justify-center"></div>
+              </button>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-white">Agua (vasos)</div>
+                  <div class="text-[11px] text-slate-400"><span id="water-count" class="text-sky-300 font-bold">0</span> / 8 vasos</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-water-minus" type="button" class="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">-</button>
+                  <button id="btn-water-plus" type="button" class="h-8 w-8 rounded-lg bg-sky-500/20 border border-sky-500/30 hover:bg-sky-500/30 text-sky-300 font-bold text-sm transition">+</button>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold text-white">Sueño (hrs)</div>
+                  <div class="text-[11px] text-slate-400">Meta: 7.5h</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-sleep-minus" type="button" class="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">-</button>
+                  <span id="sleep-hours" class="w-10 text-center text-sm font-bold text-indigo-300">0h</span>
+                  <button id="btn-sleep-plus" type="button" class="h-8 w-8 rounded-lg bg-indigo-500/20 border border-indigo-500/30 hover:bg-indigo-500/30 text-indigo-300 font-bold text-sm transition">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Note -->
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <label for="daily-note-input" class="text-sm font-bold text-white">Nota del día (energía, piernas, sensaciones)</label>
+              <span id="daily-note-saved" class="text-[11px] text-emerald-400 opacity-0 transition">Guardado en historial</span>
+            </div>
+            <textarea id="daily-note-input" rows="2" placeholder="Ej. Dormí mejor, buena energía en pecho/tríceps o pichanga intensa en la noche..." class="w-full rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500/50 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Right Col: Today's Training + Pinned Notes -->
+        <div class="space-y-5">
+          <div class="glass-card rounded-2xl p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Entrenamiento de hoy</h2>
+              <button data-goto-tab="entrenamiento" type="button" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Ver rutina &rarr;</button>
+            </div>
+            <div id="hoy-workout-summary" class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5"></div>
+            <button id="btn-hoy-football-quick" type="button" class="w-full rounded-xl border px-3.5 py-3 text-xs font-bold flex items-center justify-center gap-2 transition"></button>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-orange-300 flex items-center gap-1.5">
+                  <i data-lucide="footprints" class="w-3.5 h-3.5"></i> Correr hoy
+                </span>
+                <span id="hoy-run-status" class="text-[11px] font-semibold text-slate-400">Sin registro</span>
+              </div>
+              <div id="hoy-run-presets" class="grid grid-cols-4 gap-1.5">
+                <button data-run-preset="3" type="button" class="run-preset-btn rounded-lg border py-1.5 text-xs font-bold transition">3 km</button>
+                <button data-run-preset="5" type="button" class="run-preset-btn rounded-lg border py-1.5 text-xs font-bold transition">5 km</button>
+                <button data-run-preset="10" type="button" class="run-preset-btn rounded-lg border py-1.5 text-xs font-bold transition">10 km</button>
+                <input id="hoy-run-custom" type="number" min="0" max="100" step="0.5" placeholder="Otro" class="rounded-lg border border-slate-700 bg-slate-950/80 px-2 py-1.5 text-center text-xs font-bold text-orange-200 placeholder-slate-500 focus:border-orange-400 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Notas fijadas</h2>
+              <button data-goto-tab="proyectos" data-goto-sub="notas" type="button" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Gestionar &rarr;</button>
+            </div>
+            <div id="hoy-pinned-notes" class="space-y-2"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 bg-gradient-to-br from-slate-900 to-emerald-950/30 border-emerald-500/20">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-emerald-300">Perfil físico</span>
+              <span class="text-[11px] text-slate-400">Recomposición</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center pt-1">
+              <div class="rounded-lg bg-slate-900/70 p-2">
+                <div class="text-sm font-bold text-white">70 kg</div>
+                <div class="text-[10px] text-slate-400">Peso</div>
+              </div>
+              <div class="rounded-lg bg-slate-900/70 p-2">
+                <div class="text-sm font-bold text-white">1.66 m</div>
+                <div class="text-[10px] text-slate-400">Estatura</div>
+              </div>
+              <div class="rounded-lg bg-slate-900/70 p-2">
+                <div class="text-sm font-bold text-emerald-300">5 g</div>
+                <div class="text-[10px] text-slate-400">Creatina</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: NUTRICIÓN -->
+    <section id="view-nutricion" class="tab-view hidden space-y-5 fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Comidas del día seleccionado</h2>
+              <p class="text-xs text-slate-400">Marca cada comida y ajusta proteína o calorías si comiste distinto hoy.</p>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-bold text-emerald-400"><span id="nut-total-protein">0</span> g proteína</div>
+              <div class="text-xs text-slate-400"><span id="nut-total-kcal">0</span> kcal registradas</div>
+            </div>
+          </div>
+          <div id="nutricion-meals-list" class="space-y-3"></div>
+        </div>
+
+        <div class="space-y-5">
+          <div class="glass-card rounded-2xl p-5 space-y-4">
+            <h2 class="text-sm font-bold text-white">Metas diarias (70 kg)</h2>
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-slate-300">Proteína objetivo (1.6 – 2.0 g/kg)</span>
+                <span id="slider-protein-val" class="font-bold text-emerald-400">130 g</span>
+              </div>
+              <input id="slider-protein" type="range" min="1.6" max="2.1" step="0.05" value="1.85" class="w-full" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                <span>1.6 g/kg (112g)</span>
+                <span>2.1 g/kg (147g)</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-slate-300">Meta calórica (ligero superávit)</span>
+                <span id="slider-kcal-val" class="font-bold text-amber-400">2550 kcal</span>
+              </div>
+              <input id="slider-kcal" type="range" min="2100" max="3000" step="50" value="2550" class="w-full" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                <span>2100 kcal</span>
+                <span>3000 kcal</span>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 text-xs text-slate-300 space-y-1.5">
+              <div class="font-semibold text-white">Recordatorio clave</div>
+              <p class="text-slate-400 leading-relaxed">Prioriza proteína en el desayuno (agrega huevos o scoop a tu avena cocida con pan con queso) para llegar a ~130 g sin esfuerzo.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RUTINA & FÚTBOL -->
+    <section id="view-entrenamiento" class="tab-view hidden space-y-5 fade-in">
+      <!-- Flexible Cardio Loggers: Fútbol + Correr -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-2xl p-5 border-sky-500/20 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-sky-950/30 flex flex-col justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 text-xs font-bold text-sky-400 uppercase tracking-wider">
+              <i data-lucide="trophy" class="w-4 h-4"></i> Fútbol (sin días fijos)
+            </div>
+            <h2 class="text-base font-bold text-white">Registro rápido de pichanga / partido</h2>
+            <p class="text-xs text-slate-400">Meta semanal: 2 partidos. Esta semana: <strong id="ent-week-football" class="text-sky-300">0 / 2</strong> · Mes: <strong id="ent-month-football" class="text-white">0</strong>.</p>
+          </div>
+          <button id="btn-toggle-football" type="button" class="w-full sm:w-auto self-start rounded-xl px-5 py-3 text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg"></button>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 border-orange-500/20 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-orange-950/25 flex flex-col justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 text-xs font-bold text-orange-400 uppercase tracking-wider">
+              <i data-lucide="footprints" class="w-4 h-4"></i> Correr (sin días fijos)
+            </div>
+            <h2 class="text-base font-bold text-white">Kilómetros corridos en esta fecha</h2>
+            <p class="text-xs text-slate-400">Esta semana: <strong id="ent-week-run" class="text-orange-300">0 km</strong> · Mes: <strong id="ent-month-run" class="text-white">0 km</strong> (<span id="ent-month-run-days">0 días</span>).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2" id="ent-run-presets">
+            <button data-run-preset="3" type="button" class="run-preset-btn rounded-xl border px-3.5 py-2.5 text-xs font-bold transition">+ 3 km</button>
+            <button data-run-preset="5" type="button" class="run-preset-btn rounded-xl border px-3.5 py-2.5 text-xs font-bold transition">+ 5 km</button>
+            <button data-run-preset="10" type="button" class="run-preset-btn rounded-xl border px-3.5 py-2.5 text-xs font-bold transition">+ 10 km</button>
+            <div class="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950/80 px-2.5 py-2">
+              <input id="ent-run-custom" type="number" min="0" max="100" step="0.5" placeholder="Otro" class="w-14 bg-transparent text-right text-xs font-bold text-orange-200 placeholder-slate-500 focus:outline-none" />
+              <span class="text-[11px] text-slate-400">km</span>
+            </div>
+            <button id="btn-clear-run" type="button" class="hidden rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-2 text-xs font-semibold text-slate-300 hover:text-rose-300 transition">Quitar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Day Routine Selector & Checklist -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">Rutina de fuerza (4 días)</h2>
+            <p class="text-xs text-slate-400">Barra multifuncional, mancuernas y kettlebell. Selecciona qué rutina hiciste en esta fecha.</p>
+          </div>
+          <button id="btn-complete-workout" type="button" class="rounded-xl px-4 py-2 text-xs font-bold transition"></button>
+        </div>
+
+        <div id="routine-selector" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+
+        <div id="routine-exercises-box" class="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: REPORTE MENSUAL & BASE DE DATOS -->
+    <section id="view-reporte" class="tab-view hidden space-y-5 fade-in">
+      <!-- Month Header & Actions -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button id="btn-prev-month" type="button" aria-label="Mes anterior" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">Reporte Mensual</div>
+            <h2 id="report-month-title" class="text-lg sm:text-xl font-extrabold text-white capitalize">Diciembre 2026</h2>
+          </div>
+          <button id="btn-next-month" type="button" aria-label="Mes siguiente" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30 transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar CSV del mes
+          </button>
+          <button id="btn-demo-toggle" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Simular mes de ejemplo
+          </button>
+        </div>
+      </div>
+
+      <!-- Monthly KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400">Días registrados</div>
+          <div id="rep-days-logged" class="text-2xl font-extrabold text-white mt-1">0</div>
+          <div id="rep-avg-score" class="text-[11px] text-emerald-400 mt-0.5">0% cumplimiento prom.</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400">Comidas cumplidas</div>
+          <div id="rep-meals-pct" class="text-2xl font-extrabold text-white mt-1">0%</div>
+          <div id="rep-meals-count" class="text-[11px] text-slate-400 mt-0.5">0 comidas marcadas</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400">Proteína promedio</div>
+          <div id="rep-avg-protein" class="text-2xl font-extrabold text-amber-300 mt-1">0 g</div>
+          <div id="rep-avg-kcal" class="text-[11px] text-slate-400 mt-0.5">0 kcal / día</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400">Entrenamientos</div>
+          <div class="text-2xl font-extrabold text-white mt-1"><span id="rep-strength-count">0</span> <span class="text-xs font-medium text-slate-400">fuerza</span></div>
+          <div class="text-[11px] text-sky-300 mt-0.5"><span id="rep-football-count">0</span> fútbol · <span class="text-orange-300 font-semibold"><span id="rep-run-km">0</span> km</span></div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 col-span-2 lg:col-span-1">
+          <div class="text-[11px] text-slate-400">Creatina y Sueño</div>
+          <div id="rep-creatine-pct" class="text-2xl font-extrabold text-emerald-300 mt-1">0%</div>
+          <div id="rep-avg-sleep" class="text-[11px] text-indigo-300 mt-0.5">0.0 h sueño prom.</div>
+        </div>
+      </div>
+
+      <!-- Heatmap Calendar + Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white">Calendario de constancia</h3>
+            <span class="text-[10px] text-slate-400">Toca un día para abrirlo</span>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-semibold text-slate-500 mb-2">
+            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+          </div>
+          <div id="monthly-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+          <div class="flex items-center justify-end gap-2 mt-4 text-[10px] text-slate-400">
+            <span>Menos</span>
+            <span class="h-3 w-3 rounded bg-slate-800 border border-slate-700"></span>
+            <span class="h-3 w-3 rounded bg-emerald-900/80 border border-emerald-700/50"></span>
+            <span class="h-3 w-3 rounded bg-emerald-600/80"></span>
+            <span class="h-3 w-3 rounded bg-emerald-400"></span>
+            <span>Más</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white">Evolución diaria de cumplimiento (%) y proteína (g)</h3>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-monthly-trend"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Habit Breakdown Chart + Historical Database Table -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="glass-card rounded-2xl p-5">
+          <h3 class="text-sm font-bold text-white mb-3">Consistencia por hábito (días del mes)</h3>
+          <div class="relative h-64">
+            <canvas id="chart-habit-breakdown"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 glass-card rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Base de datos histórica del mes</h3>
+              <p class="text-[11px] text-slate-400">Cada fila es un registro diario guardado permanentemente por fecha.</p>
+            </div>
+            <span id="table-row-count" class="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-300">0 registros</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-[11px] text-slate-400">
+                  <th class="py-2 pr-3 font-semibold">Fecha</th>
+                  <th class="py-2 px-2 font-semibold">Comidas</th>
+                  <th class="py-2 px-2 font-semibold">Prot / Kcal</th>
+                  <th class="py-2 px-2 font-semibold">Creatina</th>
+                  <th class="py-2 px-2 font-semibold">Entreno</th>
+                  <th class="py-2 px-2 font-semibold">Sueño</th>
+                  <th class="py-2 pl-2 text-right font-semibold">Score</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PROYECTOS & VÉRTICE 3D -->
+    <section id="view-proyectos" class="tab-view hidden space-y-5 fade-in">
+      <!-- Sub-navigation inside Proyectos -->
+      <div class="flex items-center gap-2 bg-slate-900/90 p-1 rounded-xl border border-slate-800 w-fit">
+        <button data-proj-sub="vertice" type="button" class="proj-sub-btn px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+          <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Vértice 3D — Cotizador
+        </button>
+        <button data-proj-sub="notas" type="button" class="proj-sub-btn px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+          <i data-lucide="sticky-note" class="w-3.5 h-3.5"></i> Notas y Pendientes
+        </button>
+      </div>
+
+      <!-- SUB-VIEW A: VÉRTICE 3D COTIZADOR -->
+      <div id="proj-sub-vertice" class="space-y-5">
+        <!-- Vértice KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400">Ventas cerradas</div>
+            <div id="v3d-kpi-sold-total" class="text-xl font-extrabold text-emerald-400 mt-1">S/ 0.00</div>
+            <div id="v3d-kpi-sold-count" class="text-[11px] text-slate-400 mt-0.5">0 ventas registradas</div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400">Ganancia neta (ventas)</div>
+            <div id="v3d-kpi-profit" class="text-xl font-extrabold text-white mt-1">S/ 0.00</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Descontando filamento y luz</div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400">Solo cotizó</div>
+            <div id="v3d-kpi-quoted-total" class="text-xl font-extrabold text-amber-300 mt-1">S/ 0.00</div>
+            <div id="v3d-kpi-quoted-count" class="text-[11px] text-slate-400 mt-0.5">0 cotizaciones sin compra</div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400">Tasa de cierre</div>
+            <div id="v3d-kpi-conversion" class="text-xl font-extrabold text-sky-300 mt-1">0%</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Cotizaciones que compraron</div>
+          </div>
+        </div>
+
+        <!-- Calculator + Live Quote Card -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 glass-card rounded-2xl p-5 space-y-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-400">
+                <i data-lucide="box" class="w-3.5 h-3.5"></i> Vértice 3D
+              </div>
+              <h2 class="text-base font-bold text-white">Cotizador manual de impresión 3D</h2>
+              <p class="text-xs text-slate-400">Ingresa gramos, horas y costo del kilo de filamento para calcular tu cotización al instante.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <label for="v3d-client" class="block text-[11px] font-semibold text-slate-300 mb-1">Cliente o proyecto (opcional)</label>
+                <input id="v3d-client" type="text" placeholder="Ej. Maqueta casa 1:100 — Juan" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label for="v3d-grams" class="block text-[11px] font-semibold text-slate-300 mb-1">Gramos de filamento (g)</label>
+                <input id="v3d-grams" type="number" min="0" step="1" value="120" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-white focus:border-sky-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label for="v3d-hours" class="block text-[11px] font-semibold text-slate-300 mb-1">Horas de impresión (h)</label>
+                <input id="v3d-hours" type="number" min="0" step="0.5" value="4" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-white focus:border-sky-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label for="v3d-kg-cost" class="block text-[11px] font-semibold text-slate-300 mb-1">Costo del kilo de filamento (S/ por kg)</label>
+                <input id="v3d-kg-cost" type="number" min="0" step="1" value="75" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-white focus:border-sky-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label for="v3d-hour-rate" class="block text-[11px] font-semibold text-slate-300 mb-1">Costo máquina / luz por hora (S/ / h)</label>
+                <input id="v3d-hour-rate" type="number" min="0" step="0.5" value="1.5" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-white focus:border-sky-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label for="v3d-margin" class="block text-[11px] font-semibold text-slate-300 mb-1">Margen de ganancia (%)</label>
+                <input id="v3d-margin" type="number" min="0" step="10" value="120" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-emerald-300 focus:border-emerald-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label for="v3d-extra" class="block text-[11px] font-semibold text-slate-300 mb-1">Extra diseño / postproceso (S/)</label>
+                <input id="v3d-extra" type="number" min="0" step="1" value="0" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-white focus:border-sky-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Quote Result & Save Actions -->
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4 border-sky-500/20 bg-gradient-to-b from-slate-900/95 to-sky-950/20">
+            <div class="space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Resumen de cotización</div>
+              <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between text-slate-300">
+                  <span>Filamento:</span>
+                  <span id="v3d-res-filament" class="font-semibold text-white">S/ 0.00</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                  <span>Máquina y luz:</span>
+                  <span id="v3d-res-machine" class="font-semibold text-white">S/ 0.00</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                  <span>Costo base total:</span>
+                  <span id="v3d-res-base" class="font-semibold text-slate-200">S/ 0.00</span>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs text-slate-400">Precio sugerido:</span>
+                  <span id="v3d-res-suggested" class="text-lg font-extrabold text-sky-300">S/ 0.00</span>
+                </div>
+                <div>
+                  <label for="v3d-final-price" class="block text-[11px] font-semibold text-slate-300 mb-1">Precio final a cobrar (S/) — editable</label>
+                  <input id="v3d-final-price" type="number" min="0" step="0.5" class="w-full rounded-xl border border-emerald-500/40 bg-slate-950/90 px-3.5 py-2 text-lg font-extrabold text-emerald-300 focus:border-emerald-400 focus:outline-none" />
+                </div>
+                <div class="flex justify-between text-xs pt-1">
+                  <span class="text-slate-400">Ganancia estimada:</span>
+                  <span id="v3d-res-profit" class="font-bold text-emerald-400">S/ 0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 pt-2">
+              <button id="btn-v3d-save-sold" type="button" class="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs py-3 px-4 flex items-center justify-center gap-2 transition shadow-lg">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Compró (Guardar venta)
+              </button>
+              <button id="btn-v3d-save-quoted" type="button" class="w-full rounded-xl border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-bold text-xs py-2.5 px-4 flex items-center justify-center gap-2 transition">
+                <i data-lucide="clock" class="w-4 h-4"></i> Solo cotizó (Sin compra)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vértice 3D History Table -->
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Historial de cotizaciones y ventas</h3>
+              <p class="text-[11px] text-slate-400">Si un cliente que solo cotizó confirma después, pásalo a "Compró" con un toque.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="v3d-filter-bar" class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800"></div>
+              <label for="input-v3d-import-csv" class="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar CSV
+              </label>
+              <input id="input-v3d-import-csv" type="file" accept=".csv,text/csv" class="hidden" />
+              <button id="btn-v3d-export-csv" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-[11px] text-slate-400">
+                  <th class="py-2 pr-3 font-semibold">Fecha</th>
+                  <th class="py-2 px-2 font-semibold">Proyecto / Cliente</th>
+                  <th class="py-2 px-2 font-semibold">Detalle</th>
+                  <th class="py-2 px-2 font-semibold">Precio</th>
+                  <th class="py-2 px-2 font-semibold">Ganancia</th>
+                  <th class="py-2 px-2 font-semibold">Estado</th>
+                  <th class="py-2 pl-2 text-right font-semibold">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="v3d-history-body" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW B: NOTAS Y PENDIENTES -->
+      <div id="proj-sub-notas" class="hidden space-y-5">
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <h2 class="text-base font-bold text-white">Agregar nota o pendiente</h2>
+          <form id="note-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <select id="note-category" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none">
+              <option value="Sutepra">Sutepra</option>
+              <option value="Vértice 3D">Vértice 3D</option>
+              <option value="Universidad">Universidad</option>
+              <option value="Personal">Personal</option>
+            </select>
+            <input id="note-text" type="text" required placeholder="Ej. Revisar presupuesto de impresión o entrega de taller..." class="sm:col-span-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+            <button type="submit" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-4 py-2.5 transition">
+              + Guardar nota
+            </button>
+          </form>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2" id="notes-filter-bar"></div>
+        <div id="notes-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800 bg-[#0b0f19]/95 backdrop-blur-lg px-2 py-1.5">
+    <div class="grid grid-cols-5 gap-1">
+      <button data-tab="hoy" type="button" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 mb-0.5"></i> Hoy
+      </button>
+      <button data-tab="nutricion" type="button" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="utensils" class="w-4 h-4 mb-0.5"></i> Comidas
+      </button>
+      <button data-tab="entrenamiento" type="button" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="dumbbell" class="w-4 h-4 mb-0.5"></i> Rutina
+      </button>
+      <button data-tab="reporte" type="button" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="bar-chart-3" class="w-4 h-4 mb-0.5"></i> Reporte
+      </button>
+      <button data-tab="proyectos" type="button" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="folder-kanban" class="w-4 h-4 mb-0.5"></i> Notas
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 z-50 hidden max-w-xs rounded-xl border border-emerald-500/30 bg-slate-900/95 px-4 py-3 text-xs font-medium text-emerald-200 shadow-2xl backdrop-blur-md"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl">
+      <h3 id="modal-title" class="text-base font-bold text-white">Confirmar acción</h3>
+      <p id="modal-body" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="modal-cancel" type="button" class="rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">Cancelar</button>
+        <button id="modal-confirm" type="button" class="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'franco_panel_db_v2';
+
+      const MEAL_DEFAULTS = [
+        { key: 'desayuno', label: 'Desayuno', kcal: 620, protein: 32, defaultNote: 'Avena cocida + 2 huevos + pan con queso' },
+        { key: 'almuerzo', label: 'Almuerzo', kcal: 850, protein: 45, defaultNote: 'Pollo/pescado + arroz + palta + ensalada' },
+        { key: 'merienda', label: 'Merienda / Pre-entreno', kcal: 420, protein: 22, defaultNote: 'Yogurt griego / fruta / frutos secos' },
+        { key: 'cena', label: 'Cena', kcal: 660, protein: 31, defaultNote: 'Proteína magra + papa/arroz + verduras' }
+      ];
+
+      const ROUTINES = [
+        {
+          id: 'lunes',
+          dayLabel: 'Lunes',
+          title: 'Pecho y Tríceps',
+          dayOfWeek: 1,
+          exercises: [
+            'Flexiones lastradas o con pausa (4x12)',
+            'Press de pecho con mancuernas en suelo/banco (4x10)',
+            'Fondos en barra multifuncional (3x10)',
+            'Aperturas con mancuernas (3x12)',
+            'Extensión de tríceps con mancuerna/kettlebell (3x12)'
+          ]
+        },
+        {
+          id: 'martes',
+          dayLabel: 'Martes',
+          title: 'Espalda y Bíceps',
+          dayOfWeek: 2,
+          exercises: [
+            'Dominadas pronas en barra multifuncional (4x6-8)',
+            'Remo unilateral con mancuerna/kettlebell (4x10 c/lado)',
+            'Dominadas supinas (chin-ups) (3x8)',
+            'Curl de bíceps con mancuernas (3x12)',
+            'Curl martillo (3x12)'
+          ]
+        },
+        {
+          id: 'jueves',
+          dayLabel: 'Jueves',
+          title: 'Piernas, Hombros y Core',
+          dayOfWeek: 4,
+          exercises: [
+            'Sentadilla copa (Goblet Squat) con kettlebell (4x12)',
+            'Zancadas con mancuernas (3x10 c/pierna)',
+            'Swing con kettlebell (4x15)',
+            'Press militar con mancuernas (4x10)',
+            'Elevaciones laterales + plancha core (3x15 / 3x45s)'
+          ]
+        },
+        {
+          id: 'viernes',
+          dayLabel: 'Viernes',
+          title: 'Torso Completo',
+          dayOfWeek: 5,
+          exercises: [
+            'Dominadas neutras o asistidas (3x8)',
+            'Press inclinado / flexiones declinadas (3x12)',
+            'Remo renegado con mancuernas (3x10)',
+            'Press Arnold con mancuernas (3x10)',
+            'Elevación de piernas colgado en barra (3x12)'
+          ]
+        }
+      ];
+
+      function getLocalDateKey(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(key, delta) {
+        const dt = parseDateKey(key);
+        dt.setDate(dt.getDate() + delta);
+        return getLocalDateKey(dt);
+      }
+
+      function formatSpanishDate(key) {
+        const dt = parseDateKey(key);
+        return dt.toLocaleDateString('es-PE', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+      }
+
+      function createDefaultDayTemplate() {
+        const meals = {};
+        MEAL_DEFAULTS.forEach(m => {
+          meals[m.key] = { done: false, kcal: m.kcal, protein: m.protein, note: m.defaultNote };
+        });
+        return {
+          meals,
+          creatine: false,
+          water: 0,
+          sleepHours: 0,
+          workout: { routineId: null, completedExercises: [], done: false },
+          football: false,
+          runKm: 0,
+          dailyNote: ''
+        };
+      }
+
+      function createInitialDB() {
+        return {
+          version: 2,
+          demoActive: false,
+          profile: {
+            weightKg: 70,
+            heightCm: 166,
+            proteinPerKg: 1.85,
+            calorieTarget: 2550
+          },
+          days: {},
+          verticeConfig: {
+            kgCost: 75,
+            hourRate: 1.5,
+            marginPct: 120
+          },
+          quotes: [],
+          notes: [
+            { id: 'n1', category: 'Sutepra', text: 'Revisar stock y flujo de ventas de la semana', pinned: true, done: false },
+            { id: 'n2', category: 'Vértice 3D', text: 'Organizar pedidos de maquetas e impresiones', pinned: true, done: false },
+            { id: 'n3', category: 'Universidad', text: 'Avanzar pendientes de Arquitectura USAT', pinned: false, done: false }
+          ]
+        };
+      }
+
+      function applySyncedLog20261213(data) {
+        if (data.syncedLog_2026_12_13) return data;
+        const key = '2026-12-13';
+        const base = createDefaultDayTemplate();
+        const existing = data.days[key] || {};
+        const mergedMeals = Object.assign({}, base.meals, existing.meals || {});
+        mergedMeals.almuerzo = {
+          done: true,
+          kcal: 820,
+          protein: 38,
+          note: 'Chicharrón de cerdo + camote + papa + salsa criolla (cebolla)'
+        };
+        mergedMeals.merienda = {
+          done: true,
+          kcal: 460,
+          protein: 5,
+          note: 'Helado de crema (~260 kcal) + mazamorra de manzana (~200 kcal)'
+        };
+        data.days[key] = Object.assign({}, base, existing, { meals: mergedMeals });
+        data.syncedLog_2026_12_13 = true;
+        return data;
+      }
+
+      function applySyncedQuotes20261213(data) {
+        if (data.syncedQuotes_2026_12_13) return data;
+        const importedQuotes = [
+          { id: 'q_20261213_1', date: '2026-12-13', client: 'Separador de Páginas Taylor', grams: 13.81, hours: 0.5, kgCost: 70, baseCost: 1.72, price: 4.00, profit: 2.28, status: 'vendido' },
+          { id: 'q_20261213_2', date: '2026-12-13', client: 'Lobo Stray Kids', grams: 18.52, hours: 2, kgCost: 72, baseCost: 5.33, price: 11.50, profit: 6.17, status: 'vendido' },
+          { id: 'q_20261213_3', date: '2026-12-13', client: 'BTS Accesorios', grams: 21.7, hours: 5, kgCost: 72, baseCost: 9.06, price: 20.00, profit: 10.94, status: 'vendido' },
+          { id: 'q_20261213_4', date: '2026-12-13', client: '2 Gafas Cíclope', grams: 12.6, hours: 8.6, kgCost: 72, baseCost: 20.51, price: 45.00, profit: 24.49, status: 'vendido' }
+        ];
+        const existingIds = new Set((data.quotes || []).map(q => q.id));
+        const toAdd = importedQuotes.filter(q => !existingIds.has(q.id));
+        data.quotes = toAdd.concat(data.quotes || []);
+        data.syncedQuotes_2026_12_13 = true;
+        return data;
+      }
+
+      function loadDB() {
+        let data;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            data = createInitialDB();
+          } else {
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') {
+              data = createInitialDB();
+            } else {
+              data = Object.assign(createInitialDB(), parsed, {
+                profile: Object.assign(createInitialDB().profile, parsed.profile || {}),
+                days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {},
+                verticeConfig: Object.assign(createInitialDB().verticeConfig, parsed.verticeConfig || {}),
+                quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
+                notes: Array.isArray(parsed.notes) ? parsed.notes : createInitialDB().notes
+              });
+            }
+          }
+        } catch (e) {
+          data = createInitialDB();
+        }
+        return applySyncedQuotes20261213(applySyncedLog20261213(data));
+      }
+
+      let cloudUser = null;
+      let cloudUnsub = null;
+      let cloudSaveTimer = null;
+      let lastCloudWriteMs = 0;
+
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyA81Pzs6YpqpY3Mmsyy6sZHYqnSzuoo62o",
+        authDomain: "panel-franco.firebaseapp.com",
+        projectId: "panel-franco",
+        storageBucket: "panel-franco.firebasestorage.app",
+        messagingSenderId: "286144371440",
+        appId: "1:286144371440:web:0527c49103d423dade4035"
+      };
+
+      let fbAuth = null;
+      let fbDb = null;
+      try {
+        if (window.firebase && !firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        if (window.firebase) {
+          fbAuth = firebase.auth();
+          fbDb = firebase.firestore();
+        }
+      } catch (e) {
+        // Offline or blocked SDK
+      }
+
+      function saveLocalOnly() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch (e) {
+          // Storage disabled or full
+        }
+      }
+
+      function pushToCloudNow() {
+        if (!fbDb || !cloudUser) return;
+        const ts = Date.now();
+        db.updatedAt = ts;
+        lastCloudWriteMs = ts;
+        saveLocalOnly();
+        updateCloudUI('saving');
+        fbDb.collection('users').doc(cloudUser.uid).collection('appData').doc('panel_v2')
+          .set(db)
+          .then(() => updateCloudUI('synced'))
+          .catch(() => updateCloudUI('error'));
+      }
+
+      function saveDB() {
+        db.updatedAt = Date.now();
+        saveLocalOnly();
+        if (fbDb && cloudUser) {
+          clearTimeout(cloudSaveTimer);
+          cloudSaveTimer = setTimeout(pushToCloudNow, 350);
+        }
+      }
+
+      function mergeCloudAndLocal(remote, local) {
+        const merged = Object.assign(createInitialDB(), remote || {});
+        merged.profile = Object.assign(createInitialDB().profile, (remote && remote.profile) || local.profile || {});
+        merged.verticeConfig = Object.assign(createInitialDB().verticeConfig, (remote && remote.verticeConfig) || local.verticeConfig || {});
+        const mergedDays = Object.assign({}, local.days || {}, (remote && remote.days) || {});
+        merged.days = mergedDays;
+        const quoteMap = new Map();
+        (local.quotes || []).forEach(q => quoteMap.set(q.id, q));
+        ((remote && remote.quotes) || []).forEach(q => quoteMap.set(q.id, q));
+        merged.quotes = Array.from(quoteMap.values()).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        if (!merged.notes || !merged.notes.length) {
+          merged.notes = local.notes || createInitialDB().notes;
+        }
+        return merged;
+      }
+
+      function updateCloudUI(state) {
+        const btn = document.getElementById('btn-cloud-auth');
+        const lbl = document.getElementById('cloud-auth-label');
+        if (!btn || !lbl) return;
+        if (!cloudUser) {
+          btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 transition';
+          lbl.textContent = 'Conectar nube';
+          return;
+        }
+        if (state === 'saving') {
+          btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-2 text-xs font-semibold text-amber-200 transition';
+          lbl.textContent = 'Guardando...';
+        } else if (state === 'error') {
+          btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-2 text-xs font-semibold text-rose-200 transition';
+          lbl.textContent = 'Error nube';
+        } else {
+          btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition';
+          lbl.textContent = 'Nube activa';
+        }
+      }
+
+      function startCloudSync(user) {
+        if (!fbDb || !user) return;
+        if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
+        const docRef = fbDb.collection('users').doc(user.uid).collection('appData').doc('panel_v2');
+        let firstSnapshot = true;
+        cloudUnsub = docRef.onSnapshot((snap) => {
+          if (snap.metadata && snap.metadata.hasPendingWrites) return;
+          if (!snap.exists) {
+            pushToCloudNow();
+            return;
+          }
+          const remote = snap.data();
+          if (firstSnapshot) {
+            firstSnapshot = false;
+            const localHasExtra = Object.keys(db.days || {}).some(k => !remote.days || !remote.days[k]) ||
+              (db.quotes || []).some(q => !(remote.quotes || []).some(rq => rq.id === q.id));
+            if (localHasExtra) {
+              db = mergeCloudAndLocal(remote, db);
+              pushToCloudNow();
+            } else {
+              db = Object.assign(createInitialDB(), remote);
+              saveLocalOnly();
+            }
+            renderAll();
+            updateCloudUI('synced');
+            return;
+          }
+          if (remote && remote.updatedAt && remote.updatedAt <= lastCloudWriteMs) {
+            return;
+          }
+          db = Object.assign(createInitialDB(), remote);
+          saveLocalOnly();
+          renderAll();
+          updateCloudUI('synced');
+        }, () => {
+          updateCloudUI('error');
+        });
+      }
+
+      let db = loadDB();
+      saveDB();
+      let todayKey = getLocalDateKey();
+      let selectedDate = todayKey;
+      let activeTab = 'hoy';
+      let activeProjSub = 'vertice';
+      let v3dFilter = 'todos';
+      let v3dPriceEditedManually = false;
+      let noteFilter = 'Todas';
+      let reportYear = parseDateKey(todayKey).getFullYear();
+      let reportMonth = parseDateKey(todayKey).getMonth(); // 0-11
+      let activeRoutineViewId = getSuggestedRoutineId(selectedDate);
+      let trendChart = null;
+      let habitChart = null;
+      let modalCallback = null;
+
+      function getSuggestedRoutineId(dateKey) {
+        const dow = parseDateKey(dateKey).getDay();
+        const found = ROUTINES.find(r => r.dayOfWeek === dow);
+        return found ? found.id : 'lunes';
+      }
+
+      function getDayReadOnly(dateKey) {
+        const existing = db.days[dateKey];
+        if (!existing) return createDefaultDayTemplate();
+        const base = createDefaultDayTemplate();
+        MEAL_DEFAULTS.forEach(m => {
+          if (existing.meals && existing.meals[m.key]) {
+            base.meals[m.key] = Object.assign({}, base.meals[m.key], existing.meals[m.key]);
+          }
+        });
+        return {
+          meals: base.meals,
+          creatine: Boolean(existing.creatine),
+          water: Number(existing.water) || 0,
+          sleepHours: Number(existing.sleepHours) || 0,
+          workout: Object.assign({ routineId: null, completedExercises: [], done: false }, existing.workout || {}),
+          football: Boolean(existing.football),
+          runKm: Number(existing.runKm) || 0,
+          dailyNote: existing.dailyNote || ''
+        };
+      }
+
+      function ensureDayMutable(dateKey) {
+        if (!db.days[dateKey]) {
+          db.days[dateKey] = createDefaultDayTemplate();
+        } else {
+          db.days[dateKey] = getDayReadOnly(dateKey);
+        }
+        return db.days[dateKey];
+      }
+
+      function isDayActive(record) {
+        if (!record) return false;
+        const anyMeal = MEAL_DEFAULTS.some(m => record.meals && record.meals[m.key] && record.meals[m.key].done);
+        const anyWorkout = record.workout && (record.workout.done || (record.workout.completedExercises && record.workout.completedExercises.length > 0));
+        return anyMeal || record.creatine || (record.water > 0) || (record.sleepHours > 0) || anyWorkout || record.football || (Number(record.runKm) > 0) || Boolean((record.dailyNote || '').trim());
+      }
+
+      function computeDayMetrics(record) {
+        let protein = 0;
+        let kcal = 0;
+        let mealsDone = 0;
+        MEAL_DEFAULTS.forEach(m => {
+          const item = record.meals[m.key];
+          if (item && item.done) {
+            mealsDone++;
+            protein += Number(item.protein) || 0;
+            kcal += Number(item.kcal) || 0;
+          }
+        });
+        // Score out of 100
+        let score = 0;
+        if (record.meals.desayuno.done) score += 15;
+        if (record.meals.almuerzo.done) score += 20;
+        if (record.meals.merienda.done) score += 10;
+        if (record.meals.cena.done) score += 20;
+        if (record.creatine) score += 15;
+        if (record.water >= 6) score += 10;
+        else if (record.water > 0) score += Math.round((record.water / 6) * 10);
+        if (record.sleepHours >= 7) score += 10;
+        else if (record.sleepHours > 0) score += Math.round((record.sleepHours / 7) * 10);
+        return { protein, kcal, mealsDone, score: Math.min(100, score) };
+      }
+
+      function getWeekRange(dateKey) {
+        const dt = parseDateKey(dateKey);
+        const day = dt.getDay(); // 0=Sun..6=Sat
+        const diffToMon = (day === 0 ? -6 : 1 - day);
+        const monday = new Date(dt);
+        monday.setDate(dt.getDate() + diffToMon);
+        const keys = [];
+        for (let i = 0; i < 7; i++) {
+          const cur = new Date(monday);
+          cur.setDate(monday.getDate() + i);
+          keys.push(getLocalDateKey(cur));
+        }
+        return keys;
+      }
+
+      function computeStreak() {
+        let streak = 0;
+        let cursor = todayKey;
+        if (!isDayActive(db.days[cursor])) {
+          cursor = addDays(cursor, -1);
+        }
+        while (db.days[cursor] && isDayActive(db.days[cursor])) {
+          streak++;
+          cursor = addDays(cursor, -1);
+        }
+        return streak;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      function openConfirmModal(title, body, onConfirm) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').textContent = body;
+        modalCallback = onConfirm;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modalCallback = null;
+      }
+
+      function setTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-view').forEach(sec => sec.classList.add('hidden'));
+        const target = document.getElementById(`view-${tab}`);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tab;
+          btn.className = `tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+            isAct ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+          }`;
+        });
+        document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tab;
+          btn.className = `mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition ${
+            isAct ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        if (tab === 'reporte') {
+          renderReportView();
+        }
+        lucide.createIcons();
+      }
+
+      function setSelectedDate(dateKey) {
+        selectedDate = dateKey;
+        const rec = getDayReadOnly(selectedDate);
+        activeRoutineViewId = rec.workout.routineId || getSuggestedRoutineId(selectedDate);
+        renderAll();
+      }
+
+      function renderHeader() {
+        const formatted = formatSpanishDate(selectedDate);
+        document.getElementById('live-date-label').textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        document.getElementById('date-picker').value = selectedDate;
+
+        const badge = document.getElementById('date-badge');
+        const goTodayBtn = document.getElementById('btn-go-today');
+        const banner = document.getElementById('past-day-banner');
+
+        if (selectedDate === todayKey) {
+          badge.textContent = 'HOY';
+          badge.className = 'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          goTodayBtn.classList.add('hidden');
+          banner.classList.add('hidden');
+        } else if (selectedDate < todayKey) {
+          badge.textContent = 'HISTORIAL';
+          badge.className = 'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-amber-500/20 text-amber-300 border border-amber-500/30';
+          goTodayBtn.classList.remove('hidden');
+          banner.classList.remove('hidden');
+          document.getElementById('past-day-text').textContent = `Viendo el historial del ${formatSpanishDate(selectedDate)}. Tus cambios se guardan solo en esta fecha.`;
+        } else {
+          badge.textContent = 'PLANIFICADO';
+          badge.className = 'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-sky-500/20 text-sky-300 border border-sky-500/30';
+          goTodayBtn.classList.remove('hidden');
+          banner.classList.remove('hidden');
+          document.getElementById('past-day-text').textContent = `Fecha futura (${formatSpanishDate(selectedDate)}). Puedes volver a hoy cuando gustes.`;
+        }
+      }
+
+      function renderHoyView() {
+        const rec = getDayReadOnly(selectedDate);
+        const metrics = computeDayMetrics(rec);
+        const proteinTarget = Math.round(db.profile.weightKg * db.profile.proteinPerKg);
+        const kcalTarget = db.profile.calorieTarget;
+
+        document.getElementById('kpi-day-score').textContent = `${metrics.score}%`;
+        document.getElementById('kpi-day-status').textContent =
+          metrics.score === 0 ? 'Día listo para registrar' :
+          metrics.score < 50 ? 'En marcha' :
+          metrics.score < 85 ? 'Buen avance' : 'Día sólido';
+        document.getElementById('kpi-day-bar').style.width = `${metrics.score}%`;
+
+        document.getElementById('kpi-protein').textContent = metrics.protein;
+        document.getElementById('kpi-protein-target').textContent = proteinTarget;
+        document.getElementById('kpi-kcal').textContent = metrics.kcal;
+        document.getElementById('kpi-kcal-target').textContent = kcalTarget;
+
+        // Week counters
+        const weekKeys = getWeekRange(selectedDate);
+        let weekStrength = 0;
+        let weekFootball = 0;
+        let weekRunKm = 0;
+        weekKeys.forEach(k => {
+          const d = db.days[k];
+          if (d) {
+            if (d.workout && d.workout.done) weekStrength++;
+            if (d.football) weekFootball++;
+            if (Number(d.runKm) > 0) weekRunKm += Number(d.runKm);
+          }
+        });
+        document.getElementById('kpi-week-strength').textContent = weekStrength;
+        document.getElementById('kpi-week-football').textContent = weekFootball;
+        document.getElementById('kpi-week-run').textContent = formatKm(weekRunKm);
+
+        const totalActiveDays = Object.keys(db.days).filter(k => isDayActive(db.days[k])).length;
+        document.getElementById('kpi-total-days').textContent = totalActiveDays;
+        const streak = computeStreak();
+        document.getElementById('kpi-streak').textContent = `${streak} ${streak === 1 ? 'día' : 'días'}`;
+
+        // Meals Grid
+        const mealsContainer = document.getElementById('hoy-meals-grid');
+        mealsContainer.innerHTML = MEAL_DEFAULTS.map(m => {
+          const item = rec.meals[m.key];
+          return `
+            <button data-meal-toggle="${m.key}" type="button" class="flex items-start justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
+              item.done
+                ? 'border-emerald-500/40 bg-emerald-500/10'
+                : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+            }">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold ${item.done ? 'text-emerald-300' : 'text-white'}">${m.label}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${item.protein}g P · ${item.kcal} kcal</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1 truncate">${escapeHtml(item.note)}</p>
+              </div>
+              <div class="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                item.done ? 'bg-emerald-500 text-slate-950' : 'border border-slate-600 text-transparent'
+              }">
+                <i data-lucide="check" class="w-4 h-4"></i>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        // Creatine
+        const creatBtn = document.getElementById('btn-toggle-creatine');
+        creatBtn.className = `flex items-center justify-between rounded-xl border p-3.5 transition text-left ${
+          rec.creatine ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+        }`;
+        document.getElementById('creatine-sub').textContent = rec.creatine ? 'Tomada (5g)' : 'Pendiente';
+        document.getElementById('creatine-icon').className = `h-8 w-8 rounded-lg flex items-center justify-center ${
+          rec.creatine ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+        }`;
+        document.getElementById('creatine-icon').innerHTML = rec.creatine
+          ? '<i data-lucide="check" class="w-4 h-4"></i>'
+          : '<i data-lucide="pill" class="w-4 h-4"></i>';
+
+        // Water & Sleep
+        document.getElementById('water-count').textContent = rec.water;
+        document.getElementById('sleep-hours').textContent = `${rec.sleepHours}h`;
+
+        // Daily Note
+        const noteEl = document.getElementById('daily-note-input');
+        if (document.activeElement !== noteEl) {
+          noteEl.value = rec.dailyNote || '';
+        }
+
+        // Workout Summary
+        const routine = ROUTINES.find(r => r.id === (rec.workout.routineId || getSuggestedRoutineId(selectedDate))) || ROUTINES[0];
+        const doneCount = rec.workout.completedExercises ? rec.workout.completedExercises.length : 0;
+        document.getElementById('hoy-workout-summary').innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-white">${routine.title}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              rec.workout.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+            }">${rec.workout.done ? 'Completado' : `${doneCount}/${routine.exercises.length} ejerc.`}</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Rutina sugerida (${routine.dayLabel}) · Barra, mancuernas y kettlebell.</p>
+        `;
+
+        // Quick Football button
+        const fbQuick = document.getElementById('btn-hoy-football-quick');
+        if (rec.football) {
+          fbQuick.className = 'w-full rounded-xl border border-sky-500/40 bg-sky-500/20 px-3.5 py-3 text-xs font-bold text-sky-200 flex items-center justify-center gap-2 transition hover:bg-sky-500/30';
+          fbQuick.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i> Fútbol registrado en esta fecha';
+        } else {
+          fbQuick.className = 'w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-3 text-xs font-bold text-slate-200 flex items-center justify-center gap-2 transition hover:border-sky-500/50 hover:text-sky-300';
+          fbQuick.innerHTML = '<i data-lucide="plus-circle" class="w-4 h-4"></i> + Hoy hice fútbol';
+        }
+
+        // Quick Run UI in Hoy
+        const hoyRunStatus = document.getElementById('hoy-run-status');
+        hoyRunStatus.textContent = rec.runKm > 0 ? `${formatKm(rec.runKm)} km registrados` : 'Sin registro';
+        hoyRunStatus.className = rec.runKm > 0 ? 'text-[11px] font-bold text-orange-300' : 'text-[11px] font-semibold text-slate-400';
+        const hoyRunInput = document.getElementById('hoy-run-custom');
+        if (document.activeElement !== hoyRunInput) {
+          hoyRunInput.value = rec.runKm > 0 && ![3, 5, 10].includes(rec.runKm) ? rec.runKm : '';
+        }
+        document.querySelectorAll('#hoy-run-presets .run-preset-btn').forEach(btn => {
+          const val = Number(btn.dataset.runPreset);
+          const isAct = rec.runKm === val;
+          btn.className = `run-preset-btn rounded-lg border py-1.5 text-xs font-bold transition ${
+            isAct
+              ? 'border-orange-400 bg-orange-500 text-slate-950 shadow'
+              : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:border-orange-400/50 hover:text-orange-200'
+          }`;
+        });
+
+        // Pinned notes
+        const pinned = db.notes.filter(n => n.pinned && !n.done);
+        const pinnedBox = document.getElementById('hoy-pinned-notes');
+        if (!pinned.length) {
+          pinnedBox.innerHTML = '<p class="text-xs text-slate-500">No hay notas fijadas activas.</p>';
+        } else {
+          pinnedBox.innerHTML = pinned.map(n => `
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-2.5 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold uppercase tracking-wide ${getCategoryColor(n.category)}">${escapeHtml(n.category)}</span>
+                <p class="text-xs text-slate-200 mt-0.5">${escapeHtml(n.text)}</p>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      function renderNutricionView() {
+        const rec = getDayReadOnly(selectedDate);
+        const metrics = computeDayMetrics(rec);
+        document.getElementById('nut-total-protein').textContent = metrics.protein;
+        document.getElementById('nut-total-kcal').textContent = metrics.kcal;
+
+        const proteinTarget = Math.round(db.profile.weightKg * db.profile.proteinPerKg);
+        document.getElementById('slider-protein').value = db.profile.proteinPerKg;
+        document.getElementById('slider-protein-val').textContent = `${proteinTarget} g (${db.profile.proteinPerKg.toFixed(2)} g/kg)`;
+        document.getElementById('slider-kcal').value = db.profile.calorieTarget;
+        document.getElementById('slider-kcal-val').textContent = `${db.profile.calorieTarget} kcal`;
+
+        const list = document.getElementById('nutricion-meals-list');
+        list.innerHTML = MEAL_DEFAULTS.map(m => {
+          const item = rec.meals[m.key];
+          return `
+            <div class="rounded-xl border ${item.done ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-slate-800 bg-slate-900/60'} p-4 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <button data-meal-toggle="${m.key}" type="button" class="flex items-center gap-2.5 text-left">
+                  <span class="h-6 w-6 rounded-lg flex items-center justify-center ${
+                    item.done ? 'bg-emerald-500 text-slate-950' : 'border border-slate-600 text-transparent'
+                  }">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                  </span>
+                  <span class="text-sm font-bold ${item.done ? 'text-emerald-300' : 'text-white'}">${m.label}</span>
+                </button>
+                <span class="text-xs font-semibold ${item.done ? 'text-emerald-400' : 'text-slate-500'}">${item.done ? 'Cumplida' : 'Pendiente'}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <input data-meal-field="note" data-meal-key="${m.key}" type="text" value="${escapeAttr(item.note)}" class="sm:col-span-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none" placeholder="Detalle de comida" />
+                <div class="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5">
+                  <span class="text-[10px] text-slate-400">Prot (g)</span>
+                  <input data-meal-field="protein" data-meal-key="${m.key}" type="number" min="0" max="200" value="${item.protein}" class="w-full bg-transparent text-right text-xs font-bold text-emerald-300 focus:outline-none" />
+                </div>
+                <div class="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5">
+                  <span class="text-[10px] text-slate-400">Kcal</span>
+                  <input data-meal-field="kcal" data-meal-key="${m.key}" type="number" min="0" max="3000" step="10" value="${item.kcal}" class="w-full bg-transparent text-right text-xs font-bold text-amber-300 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderEntrenamientoView() {
+        const rec = getDayReadOnly(selectedDate);
+        const weekKeys = getWeekRange(selectedDate);
+        const weekFootball = weekKeys.reduce((acc, k) => acc + (db.days[k] && db.days[k].football ? 1 : 0), 0);
+
+        const weekRunKm = weekKeys.reduce((acc, k) => acc + (db.days[k] && Number(db.days[k].runKm) > 0 ? Number(db.days[k].runKm) : 0), 0);
+        const selPrefix = selectedDate.slice(0, 7);
+        const monthFootball = Object.keys(db.days).reduce((acc, k) => acc + (k.startsWith(selPrefix) && db.days[k].football ? 1 : 0), 0);
+        let monthRunKm = 0;
+        let monthRunDays = 0;
+        Object.keys(db.days).forEach(k => {
+          if (k.startsWith(selPrefix) && Number(db.days[k].runKm) > 0) {
+            monthRunKm += Number(db.days[k].runKm);
+            monthRunDays++;
+          }
+        });
+
+        document.getElementById('ent-week-football').textContent = `${weekFootball} / 2`;
+        document.getElementById('ent-month-football').textContent = `${monthFootball} ${monthFootball === 1 ? 'partido' : 'partidos'}`;
+        document.getElementById('ent-week-run').textContent = `${formatKm(weekRunKm)} km`;
+        document.getElementById('ent-month-run').textContent = `${formatKm(monthRunKm)} km`;
+        document.getElementById('ent-month-run-days').textContent = `${monthRunDays} ${monthRunDays === 1 ? 'día' : 'días'}`;
+
+        const entRunInput = document.getElementById('ent-run-custom');
+        if (document.activeElement !== entRunInput) {
+          entRunInput.value = rec.runKm > 0 ? rec.runKm : '';
+        }
+        const clearRunBtn = document.getElementById('btn-clear-run');
+        clearRunBtn.classList.toggle('hidden', !(rec.runKm > 0));
+        document.querySelectorAll('#ent-run-presets .run-preset-btn').forEach(btn => {
+          const val = Number(btn.dataset.runPreset);
+          const isAct = rec.runKm === val;
+          btn.className = `run-preset-btn rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${
+            isAct
+              ? 'border-orange-400 bg-orange-500 text-slate-950 shadow'
+              : 'border-orange-500/30 bg-orange-500/10 text-orange-200 hover:bg-orange-500/20'
+          }`;
+        });
+
+        const fbBtn = document.getElementById('btn-toggle-football');
+        if (rec.football) {
+          fbBtn.className = 'shrink-0 rounded-xl px-5 py-3 text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg bg-sky-500 text-slate-950 hover:bg-sky-400';
+          fbBtn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i> Fútbol marcado hoy';
+        } else {
+          fbBtn.className = 'shrink-0 rounded-xl px-5 py-3 text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30';
+          fbBtn.innerHTML = '<i data-lucide="plus-circle" class="w-4 h-4"></i> + Hoy hice fútbol';
+        }
+
+        const selContainer = document.getElementById('routine-selector');
+        selContainer.innerHTML = ROUTINES.map(r => {
+          const isSelected = activeRoutineViewId === r.id;
+          const isLogged = rec.workout.routineId === r.id && rec.workout.done;
+          return `
+            <button data-routine-select="${r.id}" type="button" class="rounded-xl border p-3 text-left transition ${
+              isSelected
+                ? 'border-emerald-500 bg-emerald-500/15'
+                : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+            }">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold ${isSelected ? 'text-emerald-300' : 'text-slate-400'}">${r.dayLabel}</span>
+                ${isLogged ? '<span class="text-emerald-400 font-bold">✓</span>' : ''}
+              </div>
+              <div class="text-xs font-bold text-white mt-0.5">${r.title}</div>
+            </button>
+          `;
+        }).join('');
+
+        const currentRoutine = ROUTINES.find(r => r.id === activeRoutineViewId) || ROUTINES[0];
+        const isCurrentDone = rec.workout.routineId === currentRoutine.id && rec.workout.done;
+        const completeBtn = document.getElementById('btn-complete-workout');
+        completeBtn.className = isCurrentDone
+          ? 'rounded-xl px-4 py-2 text-xs font-bold transition bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+          : 'rounded-xl px-4 py-2 text-xs font-bold transition bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/30';
+        completeBtn.textContent = isCurrentDone ? '✓ Rutina completada' : 'Marcar rutina completada';
+
+        const checkedList = rec.workout.routineId === currentRoutine.id ? (rec.workout.completedExercises || []) : [];
+        document.getElementById('routine-exercises-box').innerHTML = `
+          <div class="text-xs font-bold text-slate-300 mb-2">${currentRoutine.title} (${currentRoutine.dayLabel})</div>
+          ${currentRoutine.exercises.map((ex, idx) => {
+            const checked = checkedList.includes(idx);
+            return `
+              <button data-exercise-idx="${idx}" type="button" class="w-full flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-xs transition ${
+                checked ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 line-through' : 'border-slate-800 bg-slate-950/60 text-slate-200 hover:border-slate-700'
+              }">
+                <span>${escapeHtml(ex)}</span>
+                <span class="h-5 w-5 rounded flex items-center justify-center shrink-0 ${
+                  checked ? 'bg-emerald-500 text-slate-950' : 'border border-slate-600 text-transparent'
+                }">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+            `;
+          }).join('')}
+        `;
+      }
+
+      function renderReportView() {
+        const monthDate = new Date(reportYear, reportMonth, 1);
+        const monthTitle = monthDate.toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
+        document.getElementById('report-month-title').textContent = monthTitle;
+
+        const daysInMonth = new Date(reportYear, reportMonth + 1, 0).getDate();
+        const monthPrefix = `${reportYear}-${String(reportMonth + 1).padStart(2, '0')}`;
+
+        // Toggle demo button text
+        const demoBtn = document.getElementById('btn-demo-toggle');
+        demoBtn.innerHTML = db.demoActive
+          ? '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Quitar datos de ejemplo'
+          : '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Simular mes de ejemplo';
+
+        let daysLogged = 0;
+        let totalScore = 0;
+        let totalMealsDone = 0;
+        let totalProtein = 0;
+        let totalKcal = 0;
+        let strengthCount = 0;
+        let footballCount = 0;
+        let runTotalKm = 0;
+        let creatineDays = 0;
+        let sleepSum = 0;
+        let sleepDays = 0;
+
+        const habitCounts = { desayuno: 0, almuerzo: 0, merienda: 0, cena: 0, creatina: 0, fuerza: 0, futbol: 0, correr: 0 };
+        const labels = [];
+        const scoreSeries = [];
+        const proteinSeries = [];
+        const activeRows = [];
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `${monthPrefix}-${String(d).padStart(2, '0')}`;
+          labels.push(String(d));
+          const raw = db.days[key];
+          if (raw && isDayActive(raw)) {
+            const rec = getDayReadOnly(key);
+            const m = computeDayMetrics(rec);
+            daysLogged++;
+            totalScore += m.score;
+            totalMealsDone += m.mealsDone;
+            totalProtein += m.protein;
+            totalKcal += m.kcal;
+            if (rec.meals.desayuno.done) habitCounts.desayuno++;
+            if (rec.meals.almuerzo.done) habitCounts.almuerzo++;
+            if (rec.meals.merienda.done) habitCounts.merienda++;
+            if (rec.meals.cena.done) habitCounts.cena++;
+            if (rec.creatine) { creatineDays++; habitCounts.creatina++; }
+            if (rec.workout.done) { strengthCount++; habitCounts.fuerza++; }
+            if (rec.football) { footballCount++; habitCounts.futbol++; }
+            if (rec.runKm > 0) { runTotalKm += rec.runKm; habitCounts.correr++; }
+            if (rec.sleepHours > 0) { sleepSum += rec.sleepHours; sleepDays++; }
+
+            scoreSeries.push(m.score);
+            proteinSeries.push(m.protein);
+            activeRows.push({ key, rec, m });
+          } else {
+            scoreSeries.push(null);
+            proteinSeries.push(null);
+          }
+        }
+
+        const avgScore = daysLogged ? Math.round(totalScore / daysLogged) : 0;
+        const mealsPct = daysLogged ? Math.round((totalMealsDone / (daysLogged * 4)) * 100) : 0;
+        const avgProtein = daysLogged ? Math.round(totalProtein / daysLogged) : 0;
+        const avgKcal = daysLogged ? Math.round(totalKcal / daysLogged) : 0;
+        const creatinePct = daysLogged ? Math.round((creatineDays / daysLogged) * 100) : 0;
+        const avgSleep = sleepDays ? (sleepSum / sleepDays).toFixed(1) : '0.0';
+
+        document.getElementById('rep-days-logged').textContent = `${daysLogged} / ${daysInMonth}`;
+        document.getElementById('rep-avg-score').textContent = `${avgScore}% cumplimiento prom.`;
+        document.getElementById('rep-meals-pct').textContent = `${mealsPct}%`;
+        document.getElementById('rep-meals-count').textContent = `${totalMealsDone} comidas marcadas`;
+        document.getElementById('rep-avg-protein').textContent = `${avgProtein} g`;
+        document.getElementById('rep-avg-kcal').textContent = `${avgKcal} kcal / día`;
+        document.getElementById('rep-strength-count').textContent = strengthCount;
+        document.getElementById('rep-football-count').textContent = footballCount;
+        document.getElementById('rep-run-km').textContent = formatKm(runTotalKm);
+        document.getElementById('rep-creatine-pct').textContent = `${creatinePct}%`;
+        document.getElementById('rep-avg-sleep').textContent = `${avgSleep} h sueño prom.`;
+
+        // Calendar Grid
+        const firstDow = (monthDate.getDay() + 6) % 7; // 0=Mon..6=Sun
+        const calGrid = document.getElementById('monthly-calendar-grid');
+        let calHtml = '';
+        for (let i = 0; i < firstDow; i++) {
+          calHtml += '<div></div>';
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `${monthPrefix}-${String(d).padStart(2, '0')}`;
+          const raw = db.days[key];
+          let bg = 'bg-slate-800/70 text-slate-400 border-slate-800';
+          let dot = '';
+          if (raw && isDayActive(raw)) {
+            const sc = computeDayMetrics(getDayReadOnly(key)).score;
+            if (sc >= 80) bg = 'bg-emerald-500 text-slate-950 font-bold border-emerald-400';
+            else if (sc >= 50) bg = 'bg-emerald-600/70 text-white font-semibold border-emerald-500/50';
+            else bg = 'bg-emerald-900/70 text-emerald-200 border-emerald-700/50';
+            if (raw.football) dot += '<span class="absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-sky-300"></span>';
+            if (Number(raw.runKm) > 0) dot += '<span class="absolute bottom-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-orange-400"></span>';
+          }
+          const isTodayRing = key === todayKey ? 'ring-2 ring-amber-400' : '';
+          calHtml += `
+            <button data-cal-date="${key}" type="button" class="relative h-9 rounded-lg border text-xs flex items-center justify-center transition hover:scale-105 ${bg} ${isTodayRing}">
+              ${d}${dot}
+            </button>
+          `;
+        }
+        calGrid.innerHTML = calHtml;
+
+        // History Table
+        document.getElementById('table-row-count').textContent = `${activeRows.length} ${activeRows.length === 1 ? 'registro' : 'registros'}`;
+        const tbody = document.getElementById('history-table-body');
+        if (!activeRows.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="py-8 text-center text-slate-400">
+                Aún no hay días registrados en ${monthTitle}. Marca tus comidas o hábitos en la pestaña <strong>Hoy</strong> para comenzar a acumular tu historial.
+              </td>
+            </tr>
+          `;
+        } else {
+          tbody.innerHTML = activeRows.slice().reverse().map(({ key, rec, m }) => {
+            const mealBadges = ['desayuno', 'almuerzo', 'merienda', 'cena'].map((mk, i) => {
+              const letter = ['D', 'A', 'M', 'C'][i];
+              return `<span class="inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold ${
+                rec.meals[mk].done ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-600'
+              }">${letter}</span>`;
+            }).join(' ');
+            const entBadges = [
+              rec.workout.done ? '<span class="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 text-[10px] font-semibold">Fuerza</span>' : '',
+              rec.football ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-semibold">Fútbol</span>' : '',
+              rec.runKm > 0 ? `<span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 text-[10px] font-semibold">${formatKm(rec.runKm)} km</span>` : ''
+            ].filter(Boolean).join(' ') || '<span class="text-slate-600">—</span>';
+
+            return `
+              <tr class="hover:bg-slate-800/40 transition cursor-pointer" data-row-date="${key}">
+                <td class="py-2.5 pr-3 font-semibold text-slate-200 whitespace-nowrap">${key}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap">${mealBadges}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap text-slate-300">${m.protein}g · ${m.kcal}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap">${rec.creatine ? '<span class="text-emerald-400 font-bold">5g ✓</span>' : '<span class="text-slate-600">—</span>'}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap">${entBadges}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap text-indigo-300">${rec.sleepHours > 0 ? rec.sleepHours + 'h' : '—'}</td>
+                <td class="py-2.5 pl-2 text-right font-bold ${m.score >= 75 ? 'text-emerald-400' : 'text-amber-300'}">${m.score}%</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        // Charts
+        renderCharts(labels, scoreSeries, proteinSeries, habitCounts);
+      }
+
+      function renderCharts(labels, scoreSeries, proteinSeries, habitCounts) {
+        const trendCtx = document.getElementById('chart-monthly-trend');
+        if (trendChart) trendChart.destroy();
+        trendChart = new Chart(trendCtx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Cumplimiento (%)',
+                data: scoreSeries,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                fill: true,
+                tension: 0.3,
+                spanGaps: true,
+                yAxisID: 'y'
+              },
+              {
+                label: 'Proteína (g)',
+                data: proteinSeries,
+                borderColor: '#f59e0b',
+                backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                tension: 0.3,
+                spanGaps: true,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+            },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+              y: {
+                min: 0, max: 100, position: 'left',
+                ticks: { color: '#34d399', font: { size: 10 }, callback: v => v + '%' },
+                grid: { color: 'rgba(148,163,184,0.08)' }
+              },
+              y1: {
+                min: 0, suggestedMax: 160, position: 'right',
+                ticks: { color: '#fbbf24', font: { size: 10 }, callback: v => v + 'g' },
+                grid: { drawOnChartArea: false }
+              }
+            }
+          }
+        });
+
+        const habitCtx = document.getElementById('chart-habit-breakdown');
+        if (habitChart) habitChart.destroy();
+        habitChart = new Chart(habitCtx, {
+          type: 'bar',
+          data: {
+            labels: ['Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Creatina', 'Fuerza', 'Fútbol', 'Correr'],
+            datasets: [{
+              label: 'Días cumplidos',
+              data: [
+                habitCounts.desayuno,
+                habitCounts.almuerzo,
+                habitCounts.merienda,
+                habitCounts.cena,
+                habitCounts.creatina,
+                habitCounts.fuerza,
+                habitCounts.futbol,
+                habitCounts.correr
+              ],
+              backgroundColor: ['#10b981', '#14b8a6', '#22c55e', '#059669', '#8b5cf6', '#f59e0b', '#38bdf8', '#fb923c'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } },
+              y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } }
+            }
+          }
+        });
+      }
+
+      function formatSoles(n) {
+        return `S/ ${(Number(n) || 0).toFixed(2)}`;
+      }
+
+      function computeVerticeQuote() {
+        const grams = Math.max(0, Number(document.getElementById('v3d-grams').value) || 0);
+        const hours = Math.max(0, Number(document.getElementById('v3d-hours').value) || 0);
+        const kgCost = Math.max(0, Number(document.getElementById('v3d-kg-cost').value) || 0);
+        const hourRate = Math.max(0, Number(document.getElementById('v3d-hour-rate').value) || 0);
+        const marginPct = Math.max(0, Number(document.getElementById('v3d-margin').value) || 0);
+        const extra = Math.max(0, Number(document.getElementById('v3d-extra').value) || 0);
+
+        const filamentCost = (grams / 1000) * kgCost;
+        const machineCost = hours * hourRate;
+        const baseCost = filamentCost + machineCost + extra;
+        const suggestedPrice = Math.round((baseCost * (1 + marginPct / 100)) * 2) / 2;
+
+        const finalInput = document.getElementById('v3d-final-price');
+        if (!v3dPriceEditedManually) {
+          finalInput.value = suggestedPrice.toFixed(2);
+        }
+        const finalPrice = Math.max(0, Number(finalInput.value) || 0);
+        const profit = finalPrice - baseCost;
+
+        document.getElementById('v3d-res-filament').textContent = formatSoles(filamentCost);
+        document.getElementById('v3d-res-machine').textContent = formatSoles(machineCost);
+        document.getElementById('v3d-res-base').textContent = formatSoles(baseCost);
+        document.getElementById('v3d-res-suggested').textContent = formatSoles(suggestedPrice);
+        const profitEl = document.getElementById('v3d-res-profit');
+        profitEl.textContent = formatSoles(profit);
+        profitEl.className = profit >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+
+        return { grams, hours, kgCost, hourRate, marginPct, extra, baseCost, suggestedPrice, finalPrice, profit };
+      }
+
+      function saveVerticeQuote(status) {
+        const calc = computeVerticeQuote();
+        if (calc.grams <= 0 && calc.hours <= 0 && calc.finalPrice <= 0) {
+          showToast('Ingresa los gramos o las horas para guardar la cotización');
+          return;
+        }
+        const clientInput = document.getElementById('v3d-client');
+        const client = clientInput.value.trim() || 'Proyecto sin nombre';
+        db.verticeConfig = {
+          kgCost: calc.kgCost,
+          hourRate: calc.hourRate,
+          marginPct: calc.marginPct
+        };
+        db.quotes.unshift({
+          id: 'q_' + Date.now(),
+          date: selectedDate,
+          client,
+          grams: calc.grams,
+          hours: calc.hours,
+          kgCost: calc.kgCost,
+          baseCost: Number(calc.baseCost.toFixed(2)),
+          price: Number(calc.finalPrice.toFixed(2)),
+          profit: Number(calc.profit.toFixed(2)),
+          status
+        });
+        saveDB();
+        clientInput.value = '';
+        v3dPriceEditedManually = false;
+        renderProyectosView();
+        lucide.createIcons();
+        showToast(status === 'vendido' ? `Venta guardada (${formatSoles(calc.finalPrice)})` : `Cotización guardada sin compra (${formatSoles(calc.finalPrice)})`);
+      }
+
+      function exportVerticeCSV() {
+        if (!db.quotes.length) {
+          showToast('Aún no hay cotizaciones para exportar');
+          return;
+        }
+        const rows = [['Fecha', 'Proyecto_Cliente', 'Gramos', 'Horas', 'Costo_kg_S', 'Costo_base_S', 'Precio_S', 'Ganancia_S', 'Estado']];
+        db.quotes.forEach(q => {
+          rows.push([
+            q.date,
+            `"${String(q.client || '').replace(/"/g, '""')}"`,
+            q.grams,
+            q.hours,
+            q.kgCost,
+            q.baseCost,
+            q.price,
+            q.profit,
+            q.status === 'vendido' ? 'COMPRO' : 'SOLO_COTIZO'
+          ]);
+        });
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `vertice3d_cotizaciones_${todayKey}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Historial de Vértice 3D exportado en CSV');
+      }
+
+      function renderVerticeView() {
+        // Sync saved config defaults if inputs haven't been focused
+        const kgEl = document.getElementById('v3d-kg-cost');
+        const hrEl = document.getElementById('v3d-hour-rate');
+        const mgEl = document.getElementById('v3d-margin');
+        if (!kgEl.dataset.inited) {
+          kgEl.value = db.verticeConfig.kgCost;
+          hrEl.value = db.verticeConfig.hourRate;
+          mgEl.value = db.verticeConfig.marginPct;
+          kgEl.dataset.inited = '1';
+        }
+        computeVerticeQuote();
+
+        const sold = db.quotes.filter(q => q.status === 'vendido');
+        const quoted = db.quotes.filter(q => q.status !== 'vendido');
+        const soldTotal = sold.reduce((a, q) => a + (Number(q.price) || 0), 0);
+        const soldProfit = sold.reduce((a, q) => a + (Number(q.profit) || 0), 0);
+        const quotedTotal = quoted.reduce((a, q) => a + (Number(q.price) || 0), 0);
+        const conv = db.quotes.length ? Math.round((sold.length / db.quotes.length) * 100) : 0;
+
+        document.getElementById('v3d-kpi-sold-total').textContent = formatSoles(soldTotal);
+        document.getElementById('v3d-kpi-sold-count').textContent = `${sold.length} ${sold.length === 1 ? 'venta registrada' : 'ventas registradas'}`;
+        document.getElementById('v3d-kpi-profit').textContent = formatSoles(soldProfit);
+        document.getElementById('v3d-kpi-quoted-total').textContent = formatSoles(quotedTotal);
+        document.getElementById('v3d-kpi-quoted-count').textContent = `${quoted.length} ${quoted.length === 1 ? 'cotización sin compra' : 'cotizaciones sin compra'}`;
+        document.getElementById('v3d-kpi-conversion').textContent = `${conv}%`;
+
+        const filterDefs = [
+          { id: 'todos', label: 'Todos' },
+          { id: 'vendido', label: 'Compró' },
+          { id: 'cotizado', label: 'Solo cotizó' }
+        ];
+        document.getElementById('v3d-filter-bar').innerHTML = filterDefs.map(f => `
+          <button data-v3d-filter="${f.id}" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+            v3dFilter === f.id ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'
+          }">${f.label}</button>
+        `).join('');
+
+        const list = v3dFilter === 'todos' ? db.quotes : db.quotes.filter(q => q.status === v3dFilter);
+        const tbody = document.getElementById('v3d-history-body');
+        if (!list.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="py-8 text-center text-slate-400">
+                Aún no hay registros en esta vista. Calcula un proyecto arriba y guárdalo como <strong>Compró</strong> o <strong>Solo cotizó</strong>.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+        tbody.innerHTML = list.map(q => {
+          const isSold = q.status === 'vendido';
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2.5 pr-3 text-slate-300 whitespace-nowrap">${escapeHtml(q.date)}</td>
+              <td class="py-2.5 px-2 font-semibold text-white">${escapeHtml(q.client)}</td>
+              <td class="py-2.5 px-2 text-slate-300 whitespace-nowrap">${q.grams}g · ${q.hours}h <span class="text-slate-500">(S/${q.kgCost}/kg)</span></td>
+              <td class="py-2.5 px-2 font-bold text-white whitespace-nowrap">${formatSoles(q.price)}</td>
+              <td class="py-2.5 px-2 font-semibold ${q.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'} whitespace-nowrap">${formatSoles(q.profit)}</td>
+              <td class="py-2.5 px-2 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  isSold ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                }">${isSold ? 'Compró' : 'Solo cotizó'}</span>
+              </td>
+              <td class="py-2.5 pl-2 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button data-v3d-action="toggle-status" data-v3d-id="${q.id}" type="button" class="rounded-lg px-2 py-1 text-[10px] font-bold transition ${
+                    isSold ? 'bg-slate-800 text-slate-300 hover:text-amber-300' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30'
+                  }">${isSold ? 'A cotizado' : 'Pasar a Compró'}</button>
+                  <button data-v3d-action="delete" data-v3d-id="${q.id}" type="button" title="Eliminar" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-300 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function setProjSub(sub) {
+        activeProjSub = sub;
+        document.getElementById('proj-sub-vertice').classList.toggle('hidden', sub !== 'vertice');
+        document.getElementById('proj-sub-notas').classList.toggle('hidden', sub !== 'notas');
+        document.querySelectorAll('.proj-sub-btn').forEach(btn => {
+          const isAct = btn.dataset.projSub === sub;
+          btn.className = `proj-sub-btn px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+            isAct ? 'bg-sky-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+          }`;
+        });
+        lucide.createIcons();
+      }
+
+      function renderProyectosView() {
+        setProjSub(activeProjSub);
+        renderVerticeView();
+        const categories = ['Todas', 'Sutepra', 'Vértice 3D', 'Universidad', 'Personal'];
+        document.getElementById('notes-filter-bar').innerHTML = categories.map(cat => `
+          <button data-note-filter="${cat}" type="button" class="rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+            noteFilter === cat
+              ? 'bg-emerald-500 text-slate-950'
+              : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'
+          }">${cat}</button>
+        `).join('');
+
+        const filtered = noteFilter === 'Todas' ? db.notes : db.notes.filter(n => n.category === noteFilter);
+        const list = document.getElementById('notes-list');
+        if (!filtered.length) {
+          list.innerHTML = '<div class="md:col-span-2 glass-card rounded-2xl p-6 text-center text-xs text-slate-400">No hay notas en esta categoría.</div>';
+          return;
+        }
+        list.innerHTML = filtered.map(n => `
+          <div class="glass-card rounded-2xl p-4 flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[10px] font-bold uppercase tracking-wide ${getCategoryColor(n.category)}">${escapeHtml(n.category)}</span>
+                ${n.pinned ? '<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-semibold">Fijada</span>' : ''}
+              </div>
+              <p class="text-sm ${n.done ? 'line-through text-slate-500' : 'text-slate-100'}">${escapeHtml(n.text)}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-note-action="toggle" data-note-id="${n.id}" type="button" title="Completar" class="p-1.5 rounded-lg bg-slate-800 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 transition">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </button>
+              <button data-note-action="pin" data-note-id="${n.id}" type="button" title="Fijar en Hoy" class="p-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 ${n.pinned ? 'text-amber-300' : 'text-slate-400'} transition">
+                <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+              </button>
+              <button data-note-action="delete" data-note-id="${n.id}" type="button" title="Eliminar" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function getCategoryColor(cat) {
+        if (cat === 'Sutepra') return 'text-amber-400';
+        if (cat === 'Vértice 3D') return 'text-sky-400';
+        if (cat === 'Universidad') return 'text-violet-400';
+        return 'text-emerald-400';
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+      }
+      function escapeAttr(str) {
+        return escapeHtml(str);
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderHoyView();
+        renderNutricionView();
+        renderEntrenamientoView();
+        renderProyectosView();
+        if (activeTab === 'reporte') renderReportView();
+        lucide.createIcons();
+      }
+
+      // --- Actions ---
+      function toggleMeal(mealKey) {
+        const day = ensureDayMutable(selectedDate);
+        day.meals[mealKey].done = !day.meals[mealKey].done;
+        saveDB();
+        renderAll();
+      }
+
+      function formatKm(n) {
+        const num = Number(n) || 0;
+        return Number.isInteger(num) ? String(num) : num.toFixed(1);
+      }
+
+      function toggleFootball() {
+        const day = ensureDayMutable(selectedDate);
+        day.football = !day.football;
+        saveDB();
+        renderAll();
+        showToast(day.football ? 'Partido de fútbol guardado en tu historial' : 'Registro de fútbol desmarcado');
+      }
+
+      function setRunKm(km, isPresetToggle = false) {
+        const day = ensureDayMutable(selectedDate);
+        const val = Math.max(0, Math.min(100, Number(km) || 0));
+        if (isPresetToggle && day.runKm === val) {
+          day.runKm = 0;
+          saveDB();
+          renderAll();
+          showToast('Registro de carrera desmarcado');
+          return;
+        }
+        day.runKm = val;
+        saveDB();
+        renderAll();
+        if (val > 0) showToast(`Carrera de ${formatKm(val)} km guardada en tu historial`);
+      }
+
+      function exportJSON() {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `panel_franco_respaldo_${todayKey}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Respaldo JSON descargado');
+      }
+
+      function exportMonthlyCSV() {
+        const monthPrefix = `${reportYear}-${String(reportMonth + 1).padStart(2, '0')}`;
+        const rows = [['Fecha', 'Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Proteina_g', 'Calorias_kcal', 'Creatina_5g', 'Agua_vasos', 'Sueno_hrs', 'Fuerza', 'Futbol', 'Correr_km', 'Cumplimiento_pct', 'Nota']];
+        const daysInMonth = new Date(reportYear, reportMonth + 1, 0).getDate();
+        let count = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `${monthPrefix}-${String(d).padStart(2, '0')}`;
+          if (db.days[key] && isDayActive(db.days[key])) {
+            const rec = getDayReadOnly(key);
+            const m = computeDayMetrics(rec);
+            count++;
+            rows.push([
+              key,
+              rec.meals.desayuno.done ? 'SI' : 'NO',
+              rec.meals.almuerzo.done ? 'SI' : 'NO',
+              rec.meals.merienda.done ? 'SI' : 'NO',
+              rec.meals.cena.done ? 'SI' : 'NO',
+              m.protein,
+              m.kcal,
+              rec.creatine ? 'SI' : 'NO',
+              rec.water,
+              rec.sleepHours,
+              rec.workout.done ? (rec.workout.routineId || 'SI') : 'NO',
+              rec.football ? 'SI' : 'NO',
+              rec.runKm || 0,
+              m.score,
+              `"${String(rec.dailyNote || '').replace(/"/g, '""')}"`
+            ]);
+          }
+        }
+        if (!count) {
+          showToast('No hay registros en este mes para exportar');
+          return;
+        }
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `reporte_franco_${monthPrefix}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Reporte CSV de ${monthPrefix} exportado`);
+      }
+
+      function toggleDemoData() {
+        if (db.demoActive) {
+          openConfirmModal(
+            'Quitar datos de ejemplo',
+            'Se eliminarán únicamente los días generados como ejemplo y se conservará tu configuración.',
+            () => {
+              Object.keys(db.days).forEach(k => {
+                if (db.days[k] && db.days[k]._demo) delete db.days[k];
+              });
+              db.demoActive = false;
+              saveDB();
+              renderAll();
+              showToast('Datos de ejemplo eliminados');
+            }
+          );
+          return;
+        }
+        // Populate 10 past days of the current report month as demo (never touching existing user days)
+        const monthPrefix = `${reportYear}-${String(reportMonth + 1).padStart(2, '0')}`;
+        const maxDay = (reportYear === parseDateKey(todayKey).getFullYear() && reportMonth === parseDateKey(todayKey).getMonth())
+          ? Math.max(1, parseDateKey(todayKey).getDate() - 1)
+          : 14;
+        for (let d = 1; d <= Math.min(maxDay, 12); d++) {
+          const key = `${monthPrefix}-${String(d).padStart(2, '0')}`;
+          if (db.days[key] && isDayActive(db.days[key])) continue;
+          const rec = createDefaultDayTemplate();
+          rec._demo = true;
+          rec.meals.desayuno.done = true;
+          rec.meals.almuerzo.done = true;
+          rec.meals.merienda.done = d % 3 !== 0;
+          rec.meals.cena.done = d % 4 !== 0;
+          rec.creatine = d % 5 !== 0;
+          rec.water = 6 + (d % 3);
+          rec.sleepHours = Number((6.5 + (d % 4) * 0.5).toFixed(1));
+          const dow = parseDateKey(key).getDay();
+          const rMatch = ROUTINES.find(r => r.dayOfWeek === dow);
+          if (rMatch) {
+            rec.workout = { routineId: rMatch.id, completedExercises: [0, 1, 2, 3, 4], done: true };
+          }
+          rec.football = (dow === 3 || dow === 6);
+          rec.runKm = d === 2 ? 3 : d === 5 ? 5 : d === 9 ? 10 : d === 11 ? 5 : 0;
+          rec.dailyNote = 'Registro de ejemplo para probar el reporte mensual';
+          db.days[key] = rec;
+        }
+        db.demoActive = true;
+        saveDB();
+        renderAll();
+        showToast('Mes de ejemplo cargado (puedes quitarlo cuando quieras)');
+      }
+
+      // --- Event Listeners ---
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => setTab(btn.dataset.tab));
+      });
+      document.querySelectorAll('[data-goto-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.gotoSub) activeProjSub = btn.dataset.gotoSub;
+          setTab(btn.dataset.gotoTab);
+          if (btn.dataset.gotoSub) setProjSub(btn.dataset.gotoSub);
+        });
+      });
+      document.querySelectorAll('[data-proj-sub]').forEach(btn => {
+        btn.addEventListener('click', () => setProjSub(btn.dataset.projSub));
+      });
+
+      // Vértice 3D Calculator Listeners
+      ['v3d-grams', 'v3d-hours', 'v3d-kg-cost', 'v3d-hour-rate', 'v3d-margin', 'v3d-extra'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          v3dPriceEditedManually = false;
+          computeVerticeQuote();
+        });
+      });
+      document.getElementById('v3d-final-price').addEventListener('input', () => {
+        v3dPriceEditedManually = true;
+        computeVerticeQuote();
+      });
+      document.getElementById('btn-v3d-save-sold').addEventListener('click', () => saveVerticeQuote('vendido'));
+      document.getElementById('btn-v3d-save-quoted').addEventListener('click', () => saveVerticeQuote('cotizado'));
+      document.getElementById('btn-v3d-export-csv').addEventListener('click', exportVerticeCSV);
+      document.getElementById('input-v3d-import-csv').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const text = String(reader.result || '').replace(/^\uFEFF/, '').trim();
+            const lines = text.split(/\r?\n/).filter(Boolean);
+            if (lines.length < 2) {
+              showToast('El CSV no contiene filas de cotizaciones');
+              return;
+            }
+            let added = 0;
+            for (let i = 1; i < lines.length; i++) {
+              const cols = lines[i].match(/("([^"]|"")*"|[^,]*)/g).filter((_, idx) => idx % 2 === 0).map(c => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
+              if (cols.length < 9) continue;
+              const dateStr = cols[0].slice(0, 10) || todayKey;
+              const statusRaw = cols[8].toUpperCase();
+              db.quotes.unshift({
+                id: 'q_csv_' + Date.now() + '_' + i,
+                date: dateStr,
+                client: cols[1] || 'Proyecto importado',
+                grams: Number(cols[2]) || 0,
+                hours: Number(cols[3]) || 0,
+                kgCost: Number(cols[4]) || 72,
+                baseCost: Number(cols[5]) || 0,
+                price: Number(cols[6]) || 0,
+                profit: Number(cols[7]) || 0,
+                status: statusRaw.includes('COMPRO') || statusRaw.includes('VEND') ? 'vendido' : 'cotizado'
+              });
+              added++;
+            }
+            saveDB();
+            renderVerticeView();
+            lucide.createIcons();
+            showToast(`Se importaron ${added} registros de Vértice 3D`);
+          } catch (err) {
+            showToast('No se pudo leer el archivo CSV');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+        e.target.value = '';
+      });
+      document.getElementById('v3d-filter-bar').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-v3d-filter]');
+        if (!btn) return;
+        v3dFilter = btn.dataset.v3dFilter;
+        renderVerticeView();
+        lucide.createIcons();
+      });
+      document.getElementById('v3d-history-body').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-v3d-action]');
+        if (!btn) return;
+        const id = btn.dataset.v3dId;
+        const action = btn.dataset.v3dAction;
+        const idx = db.quotes.findIndex(q => q.id === id);
+        if (idx < 0) return;
+        if (action === 'toggle-status') {
+          db.quotes[idx].status = db.quotes[idx].status === 'vendido' ? 'cotizado' : 'vendido';
+          saveDB();
+          renderVerticeView();
+          lucide.createIcons();
+          showToast(db.quotes[idx].status === 'vendido' ? 'Pasado a Compró (Venta registrada)' : 'Cambiado a Solo cotizó');
+        } else if (action === 'delete') {
+          db.quotes.splice(idx, 1);
+          saveDB();
+          renderVerticeView();
+          lucide.createIcons();
+          showToast('Registro eliminado');
+        }
+      });
+
+      document.getElementById('btn-prev-day').addEventListener('click', () => setSelectedDate(addDays(selectedDate, -1)));
+      document.getElementById('btn-next-day').addEventListener('click', () => setSelectedDate(addDays(selectedDate, 1)));
+      document.getElementById('btn-go-today').addEventListener('click', () => setSelectedDate(todayKey));
+      document.getElementById('btn-banner-today').addEventListener('click', () => setSelectedDate(todayKey));
+      document.getElementById('date-picker').addEventListener('change', (e) => {
+        if (e.target.value) setSelectedDate(e.target.value);
+      });
+
+      // Delegated meal toggles in Hoy & Nutricion
+      document.getElementById('hoy-meals-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-meal-toggle]');
+        if (btn) toggleMeal(btn.dataset.mealToggle);
+      });
+      document.getElementById('nutricion-meals-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-meal-toggle]');
+        if (btn) toggleMeal(btn.dataset.mealToggle);
+      });
+      document.getElementById('nutricion-meals-list').addEventListener('input', (e) => {
+        const el = e.target;
+        const mKey = el.dataset.mealKey;
+        const field = el.dataset.mealField;
+        if (!mKey || !field) return;
+        const day = ensureDayMutable(selectedDate);
+        day.meals[mKey][field] = field === 'note' ? el.value : (Number(el.value) || 0);
+        saveDB();
+        const metrics = computeDayMetrics(day);
+        document.getElementById('nut-total-protein').textContent = metrics.protein;
+        document.getElementById('nut-total-kcal').textContent = metrics.kcal;
+        document.getElementById('kpi-protein').textContent = metrics.protein;
+        document.getElementById('kpi-kcal').textContent = metrics.kcal;
+      });
+
+      // Creatine, Water, Sleep
+      document.getElementById('btn-toggle-creatine').addEventListener('click', () => {
+        const day = ensureDayMutable(selectedDate);
+        day.creatine = !day.creatine;
+        saveDB();
+        renderAll();
+      });
+      document.getElementById('btn-water-plus').addEventListener('click', () => {
+        const day = ensureDayMutable(selectedDate);
+        day.water = Math.min(20, (day.water || 0) + 1);
+        saveDB();
+        renderAll();
+      });
+      document.getElementById('btn-water-minus').addEventListener('click', () => {
+        const day = ensureDayMutable(selectedDate);
+        day.water = Math.max(0, (day.water || 0) - 1);
+        saveDB();
+        renderAll();
+      });
+      document.getElementById('btn-sleep-plus').addEventListener('click', () => {
+        const day = ensureDayMutable(selectedDate);
+        day.sleepHours = Math.min(14, Number(((day.sleepHours || 0) + 0.5).toFixed(1)));
+        saveDB();
+        renderAll();
+      });
+      document.getElementById('btn-sleep-minus').addEventListener('click', () => {
+        const day = ensureDayMutable(selectedDate);
+        day.sleepHours = Math.max(0, Number(((day.sleepHours || 0) - 0.5).toFixed(1)));
+        saveDB();
+        renderAll();
+      });
+
+      // Daily Note
+      document.getElementById('daily-note-input').addEventListener('input', (e) => {
+        const day = ensureDayMutable(selectedDate);
+        day.dailyNote = e.target.value;
+        saveDB();
+        const badge = document.getElementById('daily-note-saved');
+        badge.classList.remove('opacity-0');
+        clearTimeout(renderHoyView._nt);
+        renderHoyView._nt = setTimeout(() => badge.classList.add('opacity-0'), 1400);
+      });
+
+      // Sliders
+      document.getElementById('slider-protein').addEventListener('input', (e) => {
+        db.profile.proteinPerKg = Number(e.target.value);
+        saveDB();
+        renderAll();
+      });
+      document.getElementById('slider-kcal').addEventListener('input', (e) => {
+        db.profile.calorieTarget = Number(e.target.value);
+        saveDB();
+        renderAll();
+      });
+
+      // Football & Running
+      document.getElementById('btn-hoy-football-quick').addEventListener('click', toggleFootball);
+      document.getElementById('btn-toggle-football').addEventListener('click', toggleFootball);
+      document.getElementById('hoy-run-presets').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-run-preset]');
+        if (btn) setRunKm(Number(btn.dataset.runPreset), true);
+      });
+      document.getElementById('ent-run-presets').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-run-preset]');
+        if (btn) setRunKm(Number(btn.dataset.runPreset), true);
+      });
+      document.getElementById('hoy-run-custom').addEventListener('change', (e) => {
+        setRunKm(e.target.value, false);
+      });
+      document.getElementById('ent-run-custom').addEventListener('change', (e) => {
+        setRunKm(e.target.value, false);
+      });
+      document.getElementById('btn-clear-run').addEventListener('click', () => setRunKm(0, false));
+
+      // Routine selector & exercises
+      document.getElementById('routine-selector').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-routine-select]');
+        if (!btn) return;
+        activeRoutineViewId = btn.dataset.routineSelect;
+        renderEntrenamientoView();
+        lucide.createIcons();
+      });
+      document.getElementById('routine-exercises-box').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-exercise-idx]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.exerciseIdx);
+        const day = ensureDayMutable(selectedDate);
+        if (day.workout.routineId !== activeRoutineViewId) {
+          day.workout.routineId = activeRoutineViewId;
+          day.workout.completedExercises = [];
+          day.workout.done = false;
+        }
+        const arr = day.workout.completedExercises;
+        const pos = arr.indexOf(idx);
+        if (pos >= 0) arr.splice(pos, 1);
+        else arr.push(idx);
+        const routine = ROUTINES.find(r => r.id === activeRoutineViewId);
+        if (routine && arr.length === routine.exercises.length) {
+          day.workout.done = true;
+        }
+        saveDB();
+        renderAll();
+      });
+      document.getElementById('btn-complete-workout').addEventListener('click', () => {
+        const day = ensureDayMutable(selectedDate);
+        const routine = ROUTINES.find(r => r.id === activeRoutineViewId) || ROUTINES[0];
+        if (day.workout.routineId === routine.id && day.workout.done) {
+          day.workout.done = false;
+        } else {
+          day.workout.routineId = routine.id;
+          day.workout.completedExercises = routine.exercises.map((_, i) => i);
+          day.workout.done = true;
+          showToast(`Rutina "${routine.title}" registrada en el historial`);
+        }
+        saveDB();
+        renderAll();
+      });
+
+      // Report month navigation
+      document.getElementById('btn-prev-month').addEventListener('click', () => {
+        reportMonth--;
+        if (reportMonth < 0) { reportMonth = 11; reportYear--; }
+        renderReportView();
+        lucide.createIcons();
+      });
+      document.getElementById('btn-next-month').addEventListener('click', () => {
+        reportMonth++;
+        if (reportMonth > 11) { reportMonth = 0; reportYear++; }
+        renderReportView();
+        lucide.createIcons();
+      });
+      document.getElementById('monthly-calendar-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cal-date]');
+        if (!btn) return;
+        setSelectedDate(btn.dataset.calDate);
+        setTab('hoy');
+      });
+      document.getElementById('history-table-body').addEventListener('click', (e) => {
+        const tr = e.target.closest('[data-row-date]');
+        if (!tr) return;
+        setSelectedDate(tr.dataset.rowDate);
+        setTab('hoy');
+      });
+      document.getElementById('btn-export-csv').addEventListener('click', exportMonthlyCSV);
+      document.getElementById('btn-demo-toggle').addEventListener('click', toggleDemoData);
+
+      // Notes
+      document.getElementById('note-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const textEl = document.getElementById('note-text');
+        const text = textEl.value.trim();
+        if (!text) return;
+        db.notes.unshift({
+          id: 'n_' + Date.now(),
+          category: document.getElementById('note-category').value,
+          text,
+          pinned: false,
+          done: false
+        });
+        textEl.value = '';
+        saveDB();
+        renderAll();
+        showToast('Nota guardada');
+      });
+      document.getElementById('notes-filter-bar').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-note-filter]');
+        if (!btn) return;
+        noteFilter = btn.dataset.noteFilter;
+        renderProyectosView();
+        lucide.createIcons();
+      });
+      document.getElementById('notes-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-note-action]');
+        if (!btn) return;
+        const id = btn.dataset.noteId;
+        const action = btn.dataset.noteAction;
+        const idx = db.notes.findIndex(n => n.id === id);
+        if (idx < 0) return;
+        if (action === 'toggle') db.notes[idx].done = !db.notes[idx].done;
+        if (action === 'pin') db.notes[idx].pinned = !db.notes[idx].pinned;
+        if (action === 'delete') db.notes.splice(idx, 1);
+        saveDB();
+        renderAll();
+      });
+
+      // Backup Import / Export
+      document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(reader.result);
+            if (!imported || typeof imported !== 'object' || !imported.days) {
+              showToast('El archivo no tiene un formato de respaldo válido');
+              return;
+            }
+            db = Object.assign(createInitialDB(), imported);
+            saveDB();
+            renderAll();
+            showToast('Historial restaurado desde respaldo JSON');
+          } catch (err) {
+            showToast('Error al leer el archivo JSON');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Modal
+      document.getElementById('modal-cancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('modal-confirm').addEventListener('click', () => {
+        const cb = modalCallback;
+        closeConfirmModal();
+        if (cb) cb();
+      });
+
+      // Automatic midnight rollover check (every 30s)
+      setInterval(() => {
+        const nowKey = getLocalDateKey();
+        if (nowKey !== todayKey) {
+          const wasOnOldToday = (selectedDate === todayKey);
+          todayKey = nowKey;
+          if (wasOnOldToday) {
+            selectedDate = todayKey;
+            activeRoutineViewId = getSuggestedRoutineId(todayKey);
+            renderAll();
+            showToast('Nuevo día iniciado — ayer quedó guardado en tu historial');
+          } else {
+            renderHeader();
+          }
+        }
+      }, 30000);
+
+      if (fbAuth) {
+        fbAuth.getRedirectResult().catch(() => {});
+        fbAuth.onAuthStateChanged((user) => {
+          cloudUser = user || null;
+          if (cloudUser) {
+            updateCloudUI('synced');
+            startCloudSync(cloudUser);
+          } else {
+            if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
+            updateCloudUI('offline');
+          }
+        });
+
+        document.getElementById('btn-cloud-auth').addEventListener('click', () => {
+          if (cloudUser) {
+            openConfirmModal(
+              'Cuenta conectada a la nube',
+              `Sincronizado como ${cloudUser.email}. ¿Deseas cerrar sesión en este dispositivo?`,
+              () => {
+                fbAuth.signOut().then(() => showToast('Sesión cerrada (modo solo local)'));
+              }
+            );
+            return;
+          }
+          const provider = new firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          fbAuth.signInWithPopup(provider).then(() => {
+            showToast('¡Conectado! Tu historial se sincroniza en tiempo real');
+          }).catch((err) => {
+            const code = (err && err.code) || 'desconocido';
+            if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+              fbAuth.signInWithRedirect(provider);
+            } else if (code === 'auth/unauthorized-domain') {
+              showToast('Falta autorizar el dominio: ' + window.location.hostname);
+            } else {
+              showToast('Error Google (' + code + '). Probando redirección...');
+              setTimeout(() => fbAuth.signInWithRedirect(provider), 1200);
+            }
+          });
+        });
+      }
+
+      // Initial render
+      setTab('hoy');
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
