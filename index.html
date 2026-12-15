@@ -584,7 +584,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-sm font-bold text-white">Movimientos del mes</h3>
-                <p class="text-[11px] text-slate-400">Historial guardado automáticamente en la nube.</p>
+                <p class="text-[11px] text-slate-400">Incluye tus movimientos manuales y las ventas cerradas de Vértice 3D.</p>
               </div>
               <div id="fin-type-filter-bar" class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
                 <button data-fin-type-filter="todos" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Todos</button>
@@ -1342,7 +1342,7 @@
       let v3dPriceEditedManually = false;
       let noteFilter = 'Todas';
       let reportYear = parseDateKey(todayKey).getFullYear();
-      let reportMonth = parseDateKey(todayKey).getMonth(); // 0-11
+      let reportMonth = parseDateKey(todayKey).getMonth();
       let finYear = parseDateKey(todayKey).getFullYear();
       let finMonth = parseDateKey(todayKey).getMonth();
       let finFormType = 'gasto';
@@ -1535,6 +1535,25 @@
         }
       }
 
+      function getCombinedFinancesForMonth(monthPrefix) {
+        const manual = (db.finances || []).filter(f => String(f.date || '').startsWith(monthPrefix));
+        const syncedSales = (db.quotes || [])
+          .filter(q => q.status === 'vendido' && String(q.date || '').startsWith(monthPrefix))
+          .map(q => ({
+            id: 'quote_sync_' + q.id,
+            quoteId: q.id,
+            isSyncedQuote: true,
+            date: q.date,
+            type: 'ingreso',
+            scope: 'vertice',
+            category: 'Ventas Vértice 3D',
+            amount: Number(q.price) || 0,
+            note: `${q.client || 'Venta 3D'} (${q.grams || 0}g · ganancia ${formatSoles(q.profit)})`,
+            createdAt: 0
+          }));
+        return manual.concat(syncedSales);
+      }
+
       function renderHoyView() {
         const rec = getDayReadOnly(selectedDate);
         const metrics = computeDayMetrics(rec);
@@ -1569,9 +1588,8 @@
         document.getElementById('kpi-week-football').textContent = weekFootball;
         document.getElementById('kpi-week-run').textContent = formatKm(weekRunKm);
 
-        // Current month balance KPI in Hoy
         const curPrefix = selectedDate.slice(0, 7);
-        const monthFins = (db.finances || []).filter(f => String(f.date || '').startsWith(curPrefix));
+        const monthFins = getCombinedFinancesForMonth(curPrefix);
         const mInc = monthFins.filter(f => f.type === 'ingreso').reduce((a, f) => a + (Number(f.amount) || 0), 0);
         const mExp = monthFins.filter(f => f.type === 'gasto').reduce((a, f) => a + (Number(f.amount) || 0), 0);
         const mNet = mInc - mExp;
@@ -1585,7 +1603,6 @@
         const streak = computeStreak();
         document.getElementById('kpi-streak').textContent = `${streak}d`;
 
-        // Meals Grid
         const mealsContainer = document.getElementById('hoy-meals-grid');
         mealsContainer.innerHTML = MEAL_DEFAULTS.map(m => {
           const item = rec.meals[m.key];
@@ -1611,7 +1628,6 @@
           `;
         }).join('');
 
-        // Creatine
         const creatBtn = document.getElementById('btn-toggle-creatine');
         creatBtn.className = `flex items-center justify-between rounded-xl border p-3.5 transition text-left ${
           rec.creatine ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
@@ -1624,17 +1640,14 @@
           ? '<i data-lucide="check" class="w-4 h-4"></i>'
           : '<i data-lucide="pill" class="w-4 h-4"></i>';
 
-        // Water & Sleep
         document.getElementById('water-count').textContent = rec.water;
         document.getElementById('sleep-hours').textContent = `${rec.sleepHours}h`;
 
-        // Daily Note
         const noteEl = document.getElementById('daily-note-input');
         if (document.activeElement !== noteEl) {
           noteEl.value = rec.dailyNote || '';
         }
 
-        // Workout Summary
         const routine = ROUTINES.find(r => r.id === (rec.workout.routineId || getSuggestedRoutineId(selectedDate))) || ROUTINES[0];
         const doneCount = rec.workout.completedExercises ? rec.workout.completedExercises.length : 0;
         document.getElementById('hoy-workout-summary').innerHTML = `
@@ -1647,7 +1660,6 @@
           <p class="text-[11px] text-slate-400">Rutina sugerida (${routine.dayLabel}) · Barra, mancuernas y kettlebell.</p>
         `;
 
-        // Quick Football button
         const fbQuick = document.getElementById('btn-hoy-football-quick');
         if (rec.football) {
           fbQuick.className = 'w-full rounded-xl border border-sky-500/40 bg-sky-500/20 px-3.5 py-3 text-xs font-bold text-sky-200 flex items-center justify-center gap-2 transition hover:bg-sky-500/30';
@@ -1657,7 +1669,6 @@
           fbQuick.innerHTML = '<i data-lucide="plus-circle" class="w-4 h-4"></i> + Hoy hice fútbol';
         }
 
-        // Quick Run UI in Hoy
         const hoyRunStatus = document.getElementById('hoy-run-status');
         hoyRunStatus.textContent = rec.runKm > 0 ? `${formatKm(rec.runKm)} km registrados` : 'Sin registro';
         hoyRunStatus.className = rec.runKm > 0 ? 'text-[11px] font-bold text-orange-300' : 'text-[11px] font-semibold text-slate-400';
@@ -1675,7 +1686,6 @@
           }`;
         });
 
-        // Pinned notes
         const pinned = db.notes.filter(n => n.pinned && !n.done);
         const pinnedBox = document.getElementById('hoy-pinned-notes');
         if (!pinned.length) {
@@ -1845,7 +1855,6 @@
         document.getElementById('fin-month-title').textContent = monthTitle;
         document.getElementById('fin-form-date-label').textContent = selectedDate;
 
-        // Scope Filter Buttons
         document.querySelectorAll('[data-fin-scope-filter]').forEach(btn => {
           const isAct = btn.dataset.finScopeFilter === finScopeFilter;
           btn.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${
@@ -1853,7 +1862,6 @@
           }`;
         });
 
-        // Type Filter Buttons
         document.querySelectorAll('[data-fin-type-filter]').forEach(btn => {
           const isAct = btn.dataset.finTypeFilter === finTypeFilter;
           btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
@@ -1861,7 +1869,6 @@
           }`;
         });
 
-        // Form Type & Scope Styling
         const btnGasto = document.getElementById('btn-fin-type-gasto');
         const btnIngreso = document.getElementById('btn-fin-type-ingreso');
         btnGasto.className = `py-2 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
@@ -1895,7 +1902,6 @@
           ? '<i data-lucide="minus-circle" class="w-4 h-4"></i> Registrar gasto'
           : '<i data-lucide="plus-circle" class="w-4 h-4"></i> Registrar ingreso';
 
-        // Category Chips
         const tags = getFinTagsForType(finFormType);
         if (!tags.includes(finSelectedCategory)) {
           finSelectedCategory = tags[0];
@@ -1912,9 +1918,8 @@
           `;
         }).join('');
 
-        // Filter month finances
         const monthPrefix = `${finYear}-${String(finMonth + 1).padStart(2, '0')}`;
-        const allMonthItems = (db.finances || []).filter(f => String(f.date || '').startsWith(monthPrefix));
+        const allMonthItems = getCombinedFinancesForMonth(monthPrefix);
         const scopedItems = finScopeFilter === 'todos'
           ? allMonthItems
           : allMonthItems.filter(f => (f.scope || 'personal') === finScopeFilter);
@@ -1925,7 +1930,6 @@
         const totalExpense = expenses.reduce((a, f) => a + (Number(f.amount) || 0), 0);
         const netBalance = totalIncome - totalExpense;
 
-        // Split expenses Personal vs Vértice 3D for quick context
         const persExpense = allMonthItems
           .filter(f => f.type === 'gasto' && (f.scope || 'personal') === 'personal')
           .reduce((a, f) => a + (Number(f.amount) || 0), 0);
@@ -1940,13 +1944,12 @@
 
         const netEl = document.getElementById('fin-kpi-net');
         netEl.textContent = formatSoles(netBalance);
-        netEl.className = `text-xl sm:text-2xl font-extrabold mt-1 ${netBalance >= 0 ? 'text-white' : 'text-rose-400'}`;
+        netEl.className = `text-xl sm:text-2xl font-extrabold mt-1 ${netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
         const marginPct = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
         document.getElementById('fin-kpi-savings-rate').textContent = totalIncome > 0
           ? `Margen retenido: ${marginPct}%`
           : 'Registra ingresos para ver margen';
 
-        // Group expenses by category
         const catTotals = {};
         expenses.forEach(e => {
           const cat = e.category || 'Otros';
@@ -2001,7 +2004,6 @@
           }).join('');
         }
 
-        // Table rows
         const tableItems = (finTypeFilter === 'todos'
           ? scopedItems
           : scopedItems.filter(f => f.type === finTypeFilter)
@@ -2020,6 +2022,9 @@
           tbody.innerHTML = tableItems.map(item => {
             const isInc = item.type === 'ingreso';
             const isVert = item.scope === 'vertice';
+            const actionHtml = item.isSyncedQuote
+              ? `<button data-goto-tab="proyectos" data-goto-sub="vertice" type="button" title="Venta sincronizada desde Cotizador Vértice 3D" class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-semibold hover:bg-sky-500/25 transition">Cotizador</button>`
+              : `<button data-fin-delete="${item.id}" type="button" title="Eliminar movimiento" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-300 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`;
             return `
               <tr class="hover:bg-slate-800/40 transition">
                 <td class="py-2.5 pr-3 text-slate-300 whitespace-nowrap">${escapeHtml(item.date)}</td>
@@ -2029,15 +2034,11 @@
                   }">${isVert ? 'Vértice 3D' : 'Personal'}</span>
                 </td>
                 <td class="py-2.5 px-2 font-semibold text-white whitespace-nowrap">${escapeHtml(item.category)}</td>
-                <td class="py-2.5 px-2 text-slate-400 max-w-[200px] truncate">${escapeHtml(item.note || '—')}</td>
+                <td class="py-2.5 px-2 text-slate-400 max-w-[220px] truncate">${escapeHtml(item.note || '—')}</td>
                 <td class="py-2.5 px-2 text-right font-extrabold whitespace-nowrap ${isInc ? 'text-emerald-400' : 'text-rose-400'}">
                   ${isInc ? '+' : '-'}${formatSoles(item.amount)}
                 </td>
-                <td class="py-2.5 pl-2 text-right whitespace-nowrap">
-                  <button data-fin-delete="${item.id}" type="button" title="Eliminar movimiento" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-300 transition">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  </button>
-                </td>
+                <td class="py-2.5 pl-2 text-right whitespace-nowrap">${actionHtml}</td>
               </tr>
             `;
           }).join('');
@@ -2064,7 +2065,6 @@
           createdAt: Date.now()
         };
         db.finances.unshift(entry);
-        // Sync calendar month view to the saved entry's month so user sees it immediately
         const dt = parseDateKey(selectedDate);
         finYear = dt.getFullYear();
         finMonth = dt.getMonth();
@@ -2080,7 +2080,7 @@
 
       function exportFinancesCSV() {
         const monthPrefix = `${finYear}-${String(finMonth + 1).padStart(2, '0')}`;
-        const items = (db.finances || []).filter(f => String(f.date || '').startsWith(monthPrefix));
+        const items = getCombinedFinancesForMonth(monthPrefix);
         if (!items.length) {
           showToast('No hay movimientos en este mes para exportar');
           return;
@@ -2188,7 +2188,6 @@
         document.getElementById('rep-creatine-pct').textContent = `${creatinePct}%`;
         document.getElementById('rep-avg-sleep').textContent = `${avgSleep} h sueño prom.`;
 
-        // Calendar Grid
         const firstDow = (monthDate.getDay() + 6) % 7;
         const calGrid = document.getElementById('monthly-calendar-grid');
         let calHtml = '';
@@ -2217,7 +2216,6 @@
         }
         calGrid.innerHTML = calHtml;
 
-        // History Table
         document.getElementById('table-row-count').textContent = `${activeRows.length} ${activeRows.length === 1 ? 'registro' : 'registros'}`;
         const tbody = document.getElementById('history-table-body');
         if (!activeRows.length) {
@@ -2408,9 +2406,8 @@
         saveDB();
         clientInput.value = '';
         v3dPriceEditedManually = false;
-        renderProyectosView();
-        lucide.createIcons();
-        showToast(status === 'vendido' ? `Venta guardada (${formatSoles(calc.finalPrice)})` : `Cotización guardada sin compra (${formatSoles(calc.finalPrice)})`);
+        renderAll();
+        showToast(status === 'vendido' ? `Venta guardada (${formatSoles(calc.finalPrice)}) y sumada a Finanzas` : `Cotización guardada sin compra (${formatSoles(calc.finalPrice)})`);
       }
 
       function exportVerticeCSV() {
@@ -2744,15 +2741,17 @@
       }
 
       // --- Event Listeners ---
+      document.addEventListener('click', (e) => {
+        const gotoBtn = e.target.closest('[data-goto-tab]');
+        if (gotoBtn) {
+          if (gotoBtn.dataset.gotoSub) activeProjSub = gotoBtn.dataset.gotoSub;
+          setTab(gotoBtn.dataset.gotoTab);
+          if (gotoBtn.dataset.gotoSub) setProjSub(gotoBtn.dataset.gotoSub);
+        }
+      });
+
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => setTab(btn.dataset.tab));
-      });
-      document.querySelectorAll('[data-goto-tab]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (btn.dataset.gotoSub) activeProjSub = btn.dataset.gotoSub;
-          setTab(btn.dataset.gotoTab);
-          if (btn.dataset.gotoSub) setProjSub(btn.dataset.gotoSub);
-        });
       });
       document.querySelectorAll('[data-proj-sub]').forEach(btn => {
         btn.addEventListener('click', () => setProjSub(btn.dataset.projSub));
@@ -2909,8 +2908,7 @@
               added++;
             }
             saveDB();
-            renderVerticeView();
-            lucide.createIcons();
+            renderAll();
             showToast(`Se importaron ${added} registros de Vértice 3D`);
           } catch (err) {
             showToast('No se pudo leer el archivo CSV');
@@ -2936,14 +2934,12 @@
         if (action === 'toggle-status') {
           db.quotes[idx].status = db.quotes[idx].status === 'vendido' ? 'cotizado' : 'vendido';
           saveDB();
-          renderVerticeView();
-          lucide.createIcons();
-          showToast(db.quotes[idx].status === 'vendido' ? 'Pasado a Compró (Venta registrada)' : 'Cambiado a Solo cotizó');
+          renderAll();
+          showToast(db.quotes[idx].status === 'vendido' ? 'Pasado a Compró y sumado a Finanzas' : 'Cambiado a Solo cotizó');
         } else if (action === 'delete') {
           db.quotes.splice(idx, 1);
           saveDB();
-          renderVerticeView();
-          lucide.createIcons();
+          renderAll();
           showToast('Registro eliminado');
         }
       });
@@ -2956,7 +2952,6 @@
         if (e.target.value) setSelectedDate(e.target.value);
       });
 
-      // Delegated meal toggles in Hoy & Nutricion
       document.getElementById('hoy-meals-grid').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-meal-toggle]');
         if (btn) toggleMeal(btn.dataset.mealToggle);
@@ -2980,7 +2975,6 @@
         document.getElementById('kpi-kcal').textContent = metrics.kcal;
       });
 
-      // Creatine, Water, Sleep
       document.getElementById('btn-toggle-creatine').addEventListener('click', () => {
         const day = ensureDayMutable(selectedDate);
         day.creatine = !day.creatine;
@@ -3012,7 +3006,6 @@
         renderAll();
       });
 
-      // Daily Note
       document.getElementById('daily-note-input').addEventListener('input', (e) => {
         const day = ensureDayMutable(selectedDate);
         day.dailyNote = e.target.value;
@@ -3023,7 +3016,6 @@
         renderHoyView._nt = setTimeout(() => badge.classList.add('opacity-0'), 1400);
       });
 
-      // Sliders
       document.getElementById('slider-protein').addEventListener('input', (e) => {
         db.profile.proteinPerKg = Number(e.target.value);
         saveDB();
@@ -3035,7 +3027,6 @@
         renderAll();
       });
 
-      // Football & Running
       document.getElementById('btn-hoy-football-quick').addEventListener('click', toggleFootball);
       document.getElementById('btn-toggle-football').addEventListener('click', toggleFootball);
       document.getElementById('hoy-run-presets').addEventListener('click', (e) => {
@@ -3054,7 +3045,6 @@
       });
       document.getElementById('btn-clear-run').addEventListener('click', () => setRunKm(0, false));
 
-      // Routine selector & exercises
       document.getElementById('routine-selector').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-routine-select]');
         if (!btn) return;
@@ -3098,7 +3088,6 @@
         renderAll();
       });
 
-      // Report month navigation
       document.getElementById('btn-prev-month').addEventListener('click', () => {
         reportMonth--;
         if (reportMonth < 0) { reportMonth = 11; reportYear--; }
@@ -3126,7 +3115,6 @@
       document.getElementById('btn-export-csv').addEventListener('click', exportMonthlyCSV);
       document.getElementById('btn-demo-toggle').addEventListener('click', toggleDemoData);
 
-      // Notes
       document.getElementById('note-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const textEl = document.getElementById('note-text');
@@ -3165,7 +3153,6 @@
         renderAll();
       });
 
-      // Backup Import / Export
       document.getElementById('btn-export-json').addEventListener('click', exportJSON);
       document.getElementById('input-import-json').addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
@@ -3190,7 +3177,6 @@
         e.target.value = '';
       });
 
-      // Modal
       document.getElementById('modal-cancel').addEventListener('click', closeConfirmModal);
       document.getElementById('modal-confirm').addEventListener('click', () => {
         const cb = modalCallback;
@@ -3198,7 +3184,6 @@
         if (cb) cb();
       });
 
-      // Automatic midnight rollover check (every 30s)
       setInterval(() => {
         const nowKey = getLocalDateKey();
         if (nowKey !== todayKey) {
@@ -3257,7 +3242,6 @@
         });
       }
 
-      // Initial render
       setTab('hoy');
       renderAll();
     })();
