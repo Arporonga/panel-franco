@@ -3638,11 +3638,30 @@
 </script>
 
 
+
+
 <!-- CAMARA_VFINAL -->
 <script>
 (function(){
-  var K='franco_gemini_api_key';
+  var K='franco_gemini_api_key', busy=false;
   function getDt(){return(typeof selectedDate!=='undefined'&&selectedDate)?selectedDate:new Date().toISOString().slice(0,10);}
+  function setStatus(msg,tone){
+    var box=document.getElementById('cam-live-status');
+    if(!box){
+      var list=document.getElementById('nutricion-meals-list');
+      if(!list||!list.parentNode)return;
+      box=document.createElement('div');
+      box.id='cam-live-status';
+      list.parentNode.insertBefore(box,list);
+    }
+    var cls='mb-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ';
+    if(tone==='err')cls+='border-rose-500/40 bg-rose-500/15 text-rose-200';
+    else if(tone==='ok')cls+='border-emerald-500/40 bg-emerald-500/15 text-emerald-200';
+    else cls+='border-sky-500/40 bg-sky-500/15 text-sky-200';
+    box.className=cls;
+    box.textContent=msg;
+    box.style.display=msg?'block':'none';
+  }
   function ensureRec(dt){
     if(typeof db==='undefined')window.db={days:{}};
     if(!db.days)db.days={};
@@ -3654,71 +3673,113 @@
     if(!Array.isArray(d.snacks))d.snacks=[];
     return d;
   }
-  function paint(){
+  function updateTotals(rec){
+    var tp=0,tk=0,tc=0,tf=0;
+    ['desayuno','almuerzo','entrecena','cena'].forEach(function(k){
+      var it=rec.meals[k];
+      if(it&&it.done){tp+=+it.protein||0;tk+=+it.kcal||0;tc+=+it.carbs||0;tf+=+it.fat||0;}
+    });
+    (rec.snacks||[]).forEach(function(s){tp+=+s.protein||0;tk+=+s.kcal||0;tc+=+s.carbs||0;tf+=+s.fat||0;});
+    var p=document.getElementById('nut-total-protein');if(p)p.textContent=Math.round(tp);
+    var k=document.getElementById('nut-total-kcal');if(k)k.textContent=Math.round(tk);
+    var c=document.getElementById('nut-total-carbs');if(c)c.textContent=Math.round(tc);
+    var g=document.getElementById('nut-total-fat');if(g)g.textContent=Math.round(tf);
+  }
+  function paint(force){
     try{
       var list=document.getElementById('nutricion-meals-list');
       if(!list)return;
-      if(list.getAttribute('data-cam-vfinal')==='1'&&list.querySelector('[data-c-photo]'))return;
-      var dt=getDt(),rec=ensureRec(dt),tp=0,tk=0,tc=0,tf=0;
+      var active=document.activeElement;
+      if(!force&&active&&list.contains(active)&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA'))return;
+      var dt=getDt();
+      if(!force&&list.getAttribute('data-cam-vfinal')==='1'&&list.getAttribute('data-cam-dt')===dt&&list.querySelector('[data-c-photo]'))return;
+      var rec=ensureRec(dt);
       var bs=[{k:'desayuno',l:'1. Desayuno'},{k:'almuerzo',l:'2. Almuerzo'},{k:'entrecena',l:'3. Entrecena'},{k:'cena',l:'4. Cena'}];
       var out=bs.map(function(b){
         var it=rec.meals[b.k];
-        if(it.done){tp+=+it.protein||0;tk+=+it.kcal||0;tc+=+it.carbs||0;tf+=+it.fat||0;}
         var th=it.photoThumb?'<img src="'+it.photoThumb+'" class="h-14 w-14 rounded-xl object-cover border border-slate-700 shrink-0"/>':'';
-        return '<div class="rounded-xl border '+(it.done?'border-emerald-500/40 bg-emerald-500/5':'border-slate-800 bg-slate-900/60')+' p-4 space-y-3"><div class="flex items-center justify-between gap-2"><button data-c-tog="'+b.k+'" type="button" class="flex items-center gap-2.5 text-left"><span class="h-6 w-6 rounded-lg flex items-center justify-center '+(it.done?'bg-emerald-500 text-slate-950':'border border-slate-600 text-transparent')+'">✓</span><span class="text-sm font-bold text-white">'+b.l+'</span></button><label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 px-3 py-1.5 text-xs font-extrabold shadow">📷 Analizar foto<input type="file" accept="image/*" data-c-photo="'+b.k+'" class="hidden"/></label></div><div class="flex items-center gap-3">'+th+'<input data-c-f="note" data-c-k="'+b.k+'" type="text" value="'+(it.note||'').replace(/"/g,'&quot;')+'" class="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-200" placeholder="Plato o alimento"/></div><div class="grid grid-cols-4 gap-2"><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Prot</div><input data-c-f="protein" data-c-k="'+b.k+'" type="number" value="'+(it.protein||0)+'" class="w-full bg-transparent text-xs font-bold text-emerald-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Kcal</div><input data-c-f="kcal" data-c-k="'+b.k+'" type="number" value="'+(it.kcal||0)+'" class="w-full bg-transparent text-xs font-bold text-amber-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Carbs</div><input data-c-f="carbs" data-c-k="'+b.k+'" type="number" value="'+(it.carbs||0)+'" class="w-full bg-transparent text-xs font-bold text-sky-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Grasas</div><input data-c-f="fat" data-c-k="'+b.k+'" type="number" value="'+(it.fat||0)+'" class="w-full bg-transparent text-xs font-bold text-rose-300"/></div></div></div>';
+        return '<div class="rounded-xl border '+(it.done?'border-emerald-500/40 bg-emerald-500/5':'border-slate-800 bg-slate-900/60')+' p-4 space-y-3"><div class="flex items-center justify-between gap-2"><button data-c-tog="'+b.k+'" type="button" class="flex items-center gap-2.5 text-left"><span class="h-6 w-6 rounded-lg flex items-center justify-center '+(it.done?'bg-emerald-500 text-slate-950':'border border-slate-600 text-transparent')+'">✓</span><span class="text-sm font-bold text-white">'+b.l+'</span></button><label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 px-3 py-1.5 text-xs font-extrabold shadow">📷 Analizar foto<input type="file" accept="image/*" data-c-photo="'+b.k+'" class="hidden"/></label></div><div class="flex items-center gap-3">'+th+'<input data-c-f="note" data-c-k="'+b.k+'" type="text" value="'+(it.note||'').replace(/"/g,'&quot;')+'" class="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100" placeholder="Escribe plato o alimento..."/></div><div class="grid grid-cols-4 gap-2"><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Prot</div><input data-c-f="protein" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.protein||0)+'" class="w-full bg-transparent text-xs font-bold text-emerald-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Kcal</div><input data-c-f="kcal" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.kcal||0)+'" class="w-full bg-transparent text-xs font-bold text-amber-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Carbs</div><input data-c-f="carbs" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.carbs||0)+'" class="w-full bg-transparent text-xs font-bold text-sky-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Grasas</div><input data-c-f="fat" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.fat||0)+'" class="w-full bg-transparent text-xs font-bold text-rose-300"/></div></div></div>';
       }).join('');
-      rec.snacks.forEach(function(s){tp+=+s.protein||0;tk+=+s.kcal||0;tc+=+s.carbs||0;tf+=+s.fat||0;});
       var sr=rec.snacks.map(function(s,i){
         var st=s.photoThumb?'<img src="'+s.photoThumb+'" class="h-11 w-11 rounded-lg object-cover border border-slate-700 shrink-0"/>':'';
-        return '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2.5"><div class="flex items-center gap-2.5 min-w-0">'+st+'<div class="min-w-0"><div class="text-xs font-bold text-white truncate">'+(s.note||'Snack')+'</div><div class="text-[10px] text-slate-400">'+(s.protein||0)+'g P · '+(s.kcal||0)+' kcal</div></div></div><button data-c-del="'+i+'" type="button" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-rose-300">Quitar</button></div>';
+        return '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2.5"><div class="flex items-center gap-2.5 min-w-0">'+st+'<div class="min-w-0"><div class="text-xs font-bold text-white truncate">'+(s.note||'Snack')+'</div><div class="text-[10px] text-slate-400">'+(s.protein||0)+'g P · '+(s.kcal||0)+' kcal · '+(s.carbs||0)+'g C · '+(s.fat||0)+'g G</div></div></div><button data-c-del="'+i+'" type="button" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-rose-300">Quitar</button></div>';
       }).join('');
       out+='<div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3"><div class="flex items-center justify-between gap-2"><div><div class="text-sm font-bold text-amber-200">5. Snacks / Calle</div><p class="text-[11px] text-slate-400">Múltiples fotos del día</p></div><label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1.5 shadow">📷 + Foto snack<input type="file" accept="image/*" data-c-photo="snack" class="hidden"/></label></div><div class="space-y-2">'+(sr||'<p class="text-xs text-slate-500">Sin snacks hoy.</p>')+'</div></div>';
-      list.setAttribute('data-cam-vfinal','1');list.innerHTML=out;
-      var p=document.getElementById('nut-total-protein');if(p)p.textContent=Math.round(tp);
-      var k=document.getElementById('nut-total-kcal');if(k)k.textContent=Math.round(tk);
-      var c=document.getElementById('nut-total-carbs');if(c)c.textContent=Math.round(tc);
-      var g=document.getElementById('nut-total-fat');if(g)g.textContent=Math.round(tf);
+      list.setAttribute('data-cam-vfinal','1');
+      list.setAttribute('data-cam-dt',dt);
+      list.innerHTML=out;
+      updateTotals(rec);
     }catch(err){console.error('CAMARA_ERR:',err);}
   }
-  function ref(){var l=document.getElementById('nutricion-meals-list');if(l)l.removeAttribute('data-cam-vfinal');paint();}
-  function cmp(f,m,q){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){var im=new Image();im.onload=function(){var w=im.width,h=im.height;if(Math.max(w,h)>m){var s=m/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',q));};im.onerror=rej;im.src=e.target.result;};r.onerror=rej;r.readAsDataURL(f);});}
+  function cmp(f,m,q){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){var im=new Image();im.onload=function(){var w=im.width,h=im.height;if(Math.max(w,h)>m){var s=m/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',q));};im.onerror=function(){rej(new Error('No se pudo leer la imagen'));};im.src=e.target.result;};r.onerror=function(){rej(new Error('Error leyendo archivo'));};r.readAsDataURL(f);});}
   async function scan(f){
-    var k=(localStorage.getItem(K)||'').trim();if(!k){if(typeof showToast==='function')showToast('Guarda tu API Key arriba');return null;}
-    var ims=await Promise.all([cmp(f,800,0.75),cmp(f,220,0.65)]);
+    var inp=document.getElementById('gemini-api-key-input');
+    var k=((inp&&inp.value)||localStorage.getItem(K)||'').trim();
+    if(!k)throw new Error('Falta pegar y guardar tu API Key arriba');
+    localStorage.setItem(K,k);
+    var ims=await Promise.all([cmp(f,640,0.72),cmp(f,200,0.62)]);
     var u='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(k);
-    var rp=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'Identifica este plato en espanol breve y estima macros totales.'},{inlineData:{mimeType:'image/jpeg',data:ims[0].split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dishName:{type:'STRING'},calories:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['dishName','calories','protein','carbs','fat']}}})});
-    if(!rp.ok)throw new Error('HTTP '+rp.status);
-    var dt=await rp.json(),p=JSON.parse(dt.candidates[0].content.parts[0].text);
+    var rp=await fetch(u,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':k},
+      body:JSON.stringify({
+        contents:[{parts:[{text:'Identifica este plato o bebida en espanol de forma breve y estima sus macros totales en gramos y calorias.'},{inlineData:{mimeType:'image/jpeg',data:ims[0].split(',')[1]}}]}],
+        generationConfig:{
+          responseMimeType:'application/json',
+          responseSchema:{type:'OBJECT',properties:{dishName:{type:'STRING'},calories:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['dishName','calories','protein','carbs','fat']}
+        }
+      })
+    });
+    if(!rp.ok){
+      var errTxt='';try{var ej=await rp.json();errTxt=(ej.error&&ej.error.message)||'';}catch(_){}
+      throw new Error('API '+rp.status+(errTxt?': '+errTxt:''));
+    }
+    var dt=await rp.json();
+    var raw=dt&&dt.candidates&&dt.candidates[0]&&dt.candidates[0].content&&dt.candidates[0].content.parts&&dt.candidates[0].content.parts[0]&&dt.candidates[0].content.parts[0].text;
+    if(!raw)throw new Error('Respuesta vacia de Gemini');
+    var p=JSON.parse(raw);
     return{dishName:String(p.dishName||'Comida'),kcal:Math.round(+p.calories||0),protein:Math.round(+p.protein||0),carbs:Math.round(+p.carbs||0),fat:Math.round(+p.fat||0),photoThumb:ims[1]};
   }
   document.addEventListener('click',function(e){
-    var dt=getDt();ensureRec(dt);
-    var t=e.target.closest('[data-c-tog]');if(t){var k=t.getAttribute('data-c-tog');db.days[dt].meals[k].done=!db.days[dt].meals[k].done;if(k==='entrecena')db.days[dt].meals.merienda=Object.assign({},db.days[dt].meals.entrecena);if(typeof saveDB==='function')saveDB();ref();return;}
-    var d=e.target.closest('[data-c-del]');if(d){db.days[dt].snacks.splice(+d.getAttribute('data-c-del'),1);if(typeof saveDB==='function')saveDB();ref();return;}
-    setTimeout(ref,80);
+    if(e.target.closest('#nutricion-meals-list input')||e.target.closest('label'))return;
+    var dt=getDt(),rec=ensureRec(dt);
+    var t=e.target.closest('[data-c-tog]');
+    if(t){var k=t.getAttribute('data-c-tog');rec.meals[k].done=!rec.meals[k].done;if(k==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);if(typeof saveDB==='function')saveDB();paint(true);return;}
+    var d=e.target.closest('[data-c-del]');
+    if(d){rec.snacks.splice(+d.getAttribute('data-c-del'),1);if(typeof saveDB==='function')saveDB();paint(true);return;}
+    setTimeout(function(){paint(false);},120);
   });
   document.addEventListener('input',function(e){
     var i=e.target.closest('[data-c-f]');if(!i)return;
-    var dt=getDt();ensureRec(dt);
+    var dt=getDt(),rec=ensureRec(dt);
     var k=i.getAttribute('data-c-k'),f=i.getAttribute('data-c-f');
-    db.days[dt].meals[k][f]=f==='note'?i.value:(+i.value||0);
-    if(k==='entrecena')db.days[dt].meals.merienda=Object.assign({},db.days[dt].meals.entrecena);
+    rec.meals[k][f]=f==='note'?i.value:(+i.value||0);
+    if(f==='note'&&i.value.trim().length>0)rec.meals[k].done=true;
+    if(k==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);
+    updateTotals(rec);
     if(typeof saveDB==='function')saveDB();
   });
   document.addEventListener('change',async function(e){
-    var p=e.target.closest('[data-c-photo]');if(!p||!p.files||!p.files[0])return;
-    var dt=getDt();ensureRec(dt);
+    var p=e.target.closest('[data-c-photo]');
+    if(!p||!p.files||!p.files[0]||busy)return;
+    var dt=getDt(),rec=ensureRec(dt);
     var tg=p.getAttribute('data-c-photo'),fl=p.files[0];p.value='';
-    if(typeof showToast==='function')showToast('Analizando foto...');
+    busy=true;
+    setStatus('⏳ Procesando foto y consultando Gemini 2.5 Flash...','info');
     try{
-      var r=await scan(fl);if(!r)return;
-      if(tg==='snack')db.days[dt].snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb});
-      else{db.days[dt].meals[tg]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb};if(tg==='entrecena')db.days[dt].meals.merienda=Object.assign({},db.days[dt].meals.entrecena);}
-      if(typeof saveDB==='function')saveDB();ref();
-      if(typeof showToast==='function')showToast('Detectado: '+r.dishName+' ('+r.protein+'g P)');
-    }catch(er){if(typeof showToast==='function')showToast('Error foto: '+(er.message||'revisa API Key'));}
+      var r=await scan(fl);
+      if(tg==='snack')rec.snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb});
+      else{rec.meals[tg]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb};if(tg==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);}
+      if(typeof saveDB==='function')saveDB();
+      paint(true);
+      setStatus('✅ Detectado: '+r.dishName+' ('+r.protein+'g P · '+r.kcal+' kcal · '+r.carbs+'g C · '+r.fat+'g G)','ok');
+    }catch(er){
+      console.error('SCAN_ERR:',er);
+      setStatus('❌ '+(er.message||'Error al analizar la foto'),'err');
+    }finally{busy=false;}
   });
-  setInterval(paint,400);ref();
+  setInterval(function(){paint(false);},700);
+  paint(true);
 })();
 </script>
 <!-- /CAMARA_VFINAL -->
