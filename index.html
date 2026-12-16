@@ -3642,26 +3642,53 @@
 
 
 
+
+
 <!-- CAMARA_VFINAL -->
 <script>
 (function(){
-  var K='franco_gemini_api_key', busy=false;
+  var K='franco_gemini_api_key', BACKUP_K='franco_nutricion_backup_v1', busy=false;
   function getDt(){return(typeof selectedDate!=='undefined'&&selectedDate)?selectedDate:new Date().toISOString().slice(0,10);}
   function getApiKey(){
-    var candidates=[
-      document.getElementById('gemini-api-key-input'),
-      document.querySelector('input[placeholder*="AIza"]'),
-      document.querySelector('input[placeholder*="API"]'),
-      document.querySelector('input[type="password"]')
-    ];
-    for(var i=0;i<candidates.length;i++){
-      if(candidates[i]&&candidates[i].value&&candidates[i].value.trim().length>10){
-        var v=candidates[i].value.trim();
-        localStorage.setItem(K,v);
-        return v;
-      }
-    }
+    var c=[document.getElementById('gemini-api-key-input'),document.querySelector('input[placeholder*="AIza"]'),document.querySelector('input[placeholder*="API"]'),document.querySelector('input[type="password"]')];
+    for(var i=0;i<c.length;i++){if(c[i]&&c[i].value&&c[i].value.trim().length>10){var v=c[i].value.trim();localStorage.setItem(K,v);return v;}}
     return (localStorage.getItem(K)||localStorage.getItem('gemini_api_key')||'').trim();
+  }
+  function findPanelStorageKey(){
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      if(!key||key===K||key===BACKUP_K)continue;
+      try{var obj=JSON.parse(localStorage.getItem(key)||'');if(obj&&typeof obj==='object'&&obj.days)return key;}catch(_){}
+    }
+    return null;
+  }
+  function readBackup(){
+    try{return JSON.parse(localStorage.getItem(BACKUP_K)||'{}')||{};}catch(_){return {};}
+  }
+  function writeBackup(dt,rec){
+    try{
+      var all=readBackup();
+      all[dt]={meals:rec.meals,snacks:rec.snacks||[],updatedAt:Date.now()};
+      localStorage.setItem(BACKUP_K,JSON.stringify(all));
+    }catch(_){}
+  }
+  function persistAll(dt,rec){
+    writeBackup(dt,rec);
+    try{
+      var pKey=findPanelStorageKey();
+      if(pKey){
+        var raw=JSON.parse(localStorage.getItem(pKey)||'{}');
+        if(!raw.days)raw.days={};
+        if(!raw.days[dt])raw.days[dt]={};
+        raw.days[dt].meals=rec.meals;
+        raw.days[dt].snacks=rec.snacks||[];
+        localStorage.setItem(pKey,JSON.stringify(raw));
+      }
+    }catch(_){}
+    try{if(typeof saveDB==='function')saveDB();}catch(_){}
+    try{if(typeof persistDB==='function')persistDB();}catch(_){}
+    try{if(typeof saveData==='function')saveData();}catch(_){}
+    try{if(typeof syncToCloud==='function')syncToCloud();}catch(_){}
   }
   function setStatus(msg,tone){
     var box=document.getElementById('cam-live-status');
@@ -3680,11 +3707,25 @@
     box.textContent=msg;
     box.style.display=msg?'block':'none';
   }
+  function hasAnyData(d){
+    if(!d||!d.meals)return false;
+    var keys=['desayuno','almuerzo','entrecena','merienda','cena'];
+    for(var i=0;i<keys.length;i++){
+      var m=d.meals[keys[i]];
+      if(m&&(m.done||(m.note&&m.note.trim())||(+m.kcal>0)||(+m.protein>0)))return true;
+    }
+    return Array.isArray(d.snacks)&&d.snacks.length>0;
+  }
   function ensureRec(dt){
     if(typeof db==='undefined')window.db={days:{}};
     if(!db.days)db.days={};
     if(!db.days[dt])db.days[dt]={meals:{},snacks:[],creatine:false,water:0,sleepHours:0,workout:{routineId:null,completedExercises:[],done:false},football:false,runKm:0,dailyNote:''};
     var d=db.days[dt];if(!d.meals)d.meals={};
+    var bk=readBackup()[dt];
+    if(!hasAnyData(d)&&bk&&hasAnyData(bk)){
+      d.meals=JSON.parse(JSON.stringify(bk.meals||{}));
+      d.snacks=JSON.parse(JSON.stringify(bk.snacks||[]));
+    }
     if(!d.meals.entrecena&&d.meals.merienda)d.meals.entrecena=Object.assign({},d.meals.merienda);
     if(!d.meals.merienda&&d.meals.entrecena)d.meals.merienda=Object.assign({},d.meals.entrecena);
     ['desayuno','almuerzo','entrecena','merienda','cena'].forEach(function(k){if(!d.meals[k])d.meals[k]={done:false,kcal:0,protein:0,carbs:0,fat:0,note:'',photoThumb:''};});
@@ -3710,8 +3751,8 @@
       var active=document.activeElement;
       if(!force&&active&&list.contains(active)&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA'))return;
       var dt=getDt();
-      if(!force&&list.getAttribute('data-cam-vfinal')==='3'&&list.getAttribute('data-cam-dt')===dt&&list.querySelector('[data-c-photo]'))return;
       var rec=ensureRec(dt);
+      if(!force&&list.getAttribute('data-cam-vfinal')==='4'&&list.getAttribute('data-cam-dt')===dt&&list.querySelector('[data-c-calc]'))return;
       var bs=[{k:'desayuno',l:'1. Desayuno'},{k:'almuerzo',l:'2. Almuerzo'},{k:'entrecena',l:'3. Entrecena'},{k:'cena',l:'4. Cena'}];
       var out=bs.map(function(b){
         var it=rec.meals[b.k];
@@ -3757,13 +3798,12 @@
         '</div>'+
         '<div class="space-y-2">'+(sr||'<p class="text-xs text-slate-500">Sin snacks hoy.</p>')+'</div>'+
       '</div>';
-      list.setAttribute('data-cam-vfinal','3');
+      list.setAttribute('data-cam-vfinal','4');
       list.setAttribute('data-cam-dt',dt);
       list.innerHTML=out;
       updateTotals(rec);
     }catch(err){console.error('CAMARA_ERR:',err);}
   }
-  function cmp(f,m,q){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){var im=new Image();im.onload=function(){var w=im.width,h=im.height;if(Math.max(w,h)>m){var s=m/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',q));};im.onerror=function(){rej(new Error('No se pudo leer la imagen'));};im.src=e.target.result;};r.onerror=function(){rej(new Error('Error leyendo archivo'));};r.readAsDataURL(f);});}
   async function askGemini(parts){
     var k=getApiKey();
     if(!k)throw new Error('Pega y guarda tu API Key arriba primero');
@@ -3798,7 +3838,7 @@
     var txt=slot==='snack'?(document.getElementById('cam-snack-text')&&document.getElementById('cam-snack-text').value||'').trim():(rec.meals[slot]&&rec.meals[slot].note||'').trim();
     if(!txt){setStatus('⚠️ Escribe primero lo que comiste antes de pulsar ✨ IA','err');return;}
     busy=true;
-    setStatus('⏳ Calculando macros de "'+txt+'" con Gemini...','info');
+    setStatus('⏳ Calculando macros de "'+txt+'"...','info');
     try{
       var r=await askGemini([{text:'Estima los macros nutricionales totales (calorias, proteinas, carbohidratos y grasas en gramos) para esta comida en Peru: '+txt}]);
       if(slot==='snack'){
@@ -3808,9 +3848,9 @@
         rec.meals[slot]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:prevThumb};
         if(slot==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);
       }
-      if(typeof saveDB==='function')saveDB();
+      persistAll(dt,rec);
       paint(true);
-      setStatus('✅ '+r.dishName+': '+r.protein+'g Prot · '+r.kcal+' kcal · '+r.carbs+'g Carbs · '+r.fat+'g Grasas','ok');
+      setStatus('✅ Guardado: '+r.dishName+' ('+r.protein+'g Prot · '+r.kcal+' kcal · '+r.carbs+'g Carbs · '+r.fat+'g Grasas)','ok');
     }catch(er){
       setStatus('❌ '+(er.message||'No se pudo calcular'),'err');
     }finally{busy=false;}
@@ -3821,9 +3861,9 @@
     if(e.target.closest('#nutricion-meals-list input')||e.target.closest('label'))return;
     var dt=getDt(),rec=ensureRec(dt);
     var t=e.target.closest('[data-c-tog]');
-    if(t){var k=t.getAttribute('data-c-tog');rec.meals[k].done=!rec.meals[k].done;if(k==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);if(typeof saveDB==='function')saveDB();paint(true);return;}
+    if(t){var k=t.getAttribute('data-c-tog');rec.meals[k].done=!rec.meals[k].done;if(k==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);persistAll(dt,rec);paint(true);return;}
     var d=e.target.closest('[data-c-del]');
-    if(d){rec.snacks.splice(+d.getAttribute('data-c-del'),1);if(typeof saveDB==='function')saveDB();paint(true);return;}
+    if(d){rec.snacks.splice(+d.getAttribute('data-c-del'),1);persistAll(dt,rec);paint(true);return;}
     setTimeout(function(){paint(false);},120);
   });
   document.addEventListener('keydown',function(e){
@@ -3840,28 +3880,9 @@
     if(f==='note'&&i.value.trim().length>0)rec.meals[k].done=true;
     if(k==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);
     updateTotals(rec);
-    if(typeof saveDB==='function')saveDB();
+    persistAll(dt,rec);
   });
-  document.addEventListener('change',async function(e){
-    var p=e.target.closest('[data-c-photo]');
-    if(!p||!p.files||!p.files[0]||busy)return;
-    var dt=getDt(),rec=ensureRec(dt);
-    var tg=p.getAttribute('data-c-photo'),fl=p.files[0];p.value='';
-    busy=true;
-    setStatus('⏳ Procesando foto y consultando Gemini 2.5 Flash...','info');
-    try{
-      var ims=await Promise.all([cmp(fl,640,0.72),cmp(fl,200,0.62)]);
-      var r=await askGemini([{text:'Identifica este plato o bebida en espanol de forma breve y estima sus macros totales en gramos y calorias.'},{inlineData:{mimeType:'image/jpeg',data:ims[0].split(',')[1]}}]);
-      if(tg==='snack')rec.snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:ims[1]});
-      else{rec.meals[tg]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:ims[1]};if(tg==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);}
-      if(typeof saveDB==='function')saveDB();
-      paint(true);
-      setStatus('✅ Detectado: '+r.dishName+' ('+r.protein+'g P · '+r.kcal+' kcal · '+r.carbs+'g C · '+r.fat+'g G)','ok');
-    }catch(er){
-      setStatus('❌ '+(er.message||'Error al analizar la foto'),'err');
-    }finally{busy=false;}
-  });
-  setInterval(function(){paint(false);},700);
+  setInterval(function(){paint(false);},600);
   paint(true);
 })();
 </script>
