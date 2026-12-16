@@ -323,8 +323,9 @@
       </div>
     </section>
 
-    <!-- TAB 2: NUTRICIÓN -->
+<!-- TAB 2: NUTRICIÓN CON IA -->
     <section id="view-nutricion" class="tab-view hidden space-y-5 fade-in">
+      <!-- Barra de configuración API Key de Gemini -->
       <div class="glass-card rounded-2xl p-4 border-sky-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="h-9 w-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-300 shrink-0">
@@ -332,7 +333,7 @@
           </div>
           <div class="min-w-0">
             <div class="text-xs font-bold text-white flex items-center gap-2">
-              Escaner Nutricional IA (Gemini 2.5 Flash)
+              Escáner Nutricional IA (Gemini 2.5 Flash)
               <span id="gemini-key-badge" class="rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300">Sin API Key</span>
             </div>
             <p class="text-[11px] text-slate-400 truncate">Se guarda solo en tu navegador (localStorage), nunca en GitHub.</p>
@@ -346,10 +347,11 @@
         </div>
       </div>
 
+      <!-- Resumen de 4 Macros del Día -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="glass-card rounded-2xl p-3.5">
           <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-            <span>Proteina</span>
+            <span>Proteína</span>
             <span class="font-bold text-emerald-400"><span id="nut-total-protein">0</span> / <span id="nut-target-protein-lbl">130</span>g</span>
           </div>
           <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
@@ -358,7 +360,7 @@
         </div>
         <div class="glass-card rounded-2xl p-3.5">
           <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-            <span>Calorias</span>
+            <span>Calorías</span>
             <span class="font-bold text-amber-400"><span id="nut-total-kcal">0</span> / <span id="nut-target-kcal-lbl">2550</span></span>
           </div>
           <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
@@ -388,9 +390,11 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 space-y-4">
           <div class="glass-card rounded-2xl p-5 space-y-4">
-            <div>
-              <h2 class="text-base font-bold text-white">5 Bloques diarios por foto o registro</h2>
-              <p class="text-xs text-slate-400">Toma o sube una foto de tu plato para calcular macros con IA o edita los valores directo.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-white">5 Bloques diarios por foto o registro</h2>
+                <p class="text-xs text-slate-400">Toma o sube una foto de tu plato para calcular macros con IA o edita los valores directo.</p>
+              </div>
             </div>
             <div id="nutricion-meals-list" class="space-y-3"></div>
           </div>
@@ -401,24 +405,29 @@
             <h2 class="text-sm font-bold text-white">Metas diarias (70 kg)</h2>
             <div>
               <div class="flex justify-between text-xs mb-1.5">
-                <span class="text-slate-300">Proteina objetivo (1.6 - 2.1 g/kg)</span>
+                <span class="text-slate-300">Proteína objetivo (1.6 – 2.1 g/kg)</span>
                 <span id="slider-protein-val" class="font-bold text-emerald-400">130 g</span>
               </div>
               <input id="slider-protein" type="range" min="1.6" max="2.1" step="0.05" value="1.85" class="w-full" />
             </div>
+
             <div>
               <div class="flex justify-between text-xs mb-1.5">
-                <span class="text-slate-300">Meta calorica (ligero superavit)</span>
+                <span class="text-slate-300">Meta calórica (ligero superávit)</span>
                 <span id="slider-kcal-val" class="font-bold text-amber-400">2550 kcal</span>
               </div>
               <input id="slider-kcal" type="range" min="2100" max="3000" step="50" value="2550" class="w-full" />
+            </div>
+
+            <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 text-xs text-slate-300 space-y-1.5">
+              <div class="font-semibold text-white">¿Cómo funciona la cámara?</div>
+              <p class="text-slate-400 leading-relaxed">Al elegir una foto, la app la comprime en tu dispositivo (800px para Gemini y miniatura de 220px para Firestore) para no saturar tu base de datos ni gastar datos móviles.</p>
             </div>
           </div>
         </div>
       </div>
       <canvas id="nut-resize-canvas" class="hidden"></canvas>
     </section>
-
     <!-- TAB 3: RUTINA & FÚTBOL -->
     <section id="view-entrenamiento" class="tab-view hidden space-y-5 fade-in">
       <!-- Flexible Cardio Loggers: Fútbol + Correr -->
@@ -1017,108 +1026,31 @@
     (function () {
       const STORAGE_KEY = 'franco_panel_db_v2';
 
+      const GEMINI_KEY_STORAGE = 'franco_gemini_api_key';
+
       const MEAL_DEFAULTS = [
-        { key: 'desayuno', label: 'Desayuno', kcal: 620, protein: 32, defaultNote: 'Avena cocida + 2 huevos + pan con queso' },
-        { key: 'almuerzo', label: 'Almuerzo', kcal: 850, protein: 45, defaultNote: 'Pollo/pescado + arroz + palta + ensalada' },
-        { key: 'merienda', label: 'Merienda / Pre-entreno', kcal: 420, protein: 22, defaultNote: 'Yogurt griego / fruta / frutos secos' },
-        { key: 'cena', label: 'Cena', kcal: 660, protein: 31, defaultNote: 'Proteína magra + papa/arroz + verduras' }
+        { key: 'desayuno', label: 'Desayuno', kcal: 620, protein: 32, carbs: 72, fat: 18, defaultNote: 'Avena cocida + 2 huevos + pan con queso' },
+        { key: 'almuerzo', label: 'Almuerzo', kcal: 850, protein: 45, carbs: 95, fat: 24, defaultNote: 'Pollo/pescado + arroz + palta + ensalada' },
+        { key: 'entrecena', label: 'Entrecena', kcal: 420, protein: 22, carbs: 48, fat: 12, defaultNote: 'Yogurt griego / fruta / frutos secos' },
+        { key: 'cena', label: 'Cena', kcal: 660, protein: 31, carbs: 65, fat: 18, defaultNote: 'Proteína magra + papa/arroz + verduras' }
       ];
-
-      const DEFAULT_FIN_TAGS = {
-        gasto: ['Comida / Salidas', 'Transporte / Gasolina', 'Filamento / Insumos 3D', 'Universidad', 'Gym / Salud', 'Gustos / Otros'],
-        ingreso: ['Ventas Vértice 3D', 'Sutepra', 'Freelance / Planos', 'Otros ingresos']
-      };
-
-      const ROUTINES = [
-        {
-          id: 'lunes',
-          dayLabel: 'Lunes',
-          title: 'Pecho y Tríceps',
-          dayOfWeek: 1,
-          exercises: [
-            'Flexiones lastradas o con pausa (4x12)',
-            'Press de pecho con mancuernas en suelo/banco (4x10)',
-            'Fondos en barra multifuncional (3x10)',
-            'Aperturas con mancuernas (3x12)',
-            'Extensión de tríceps con mancuerna/kettlebell (3x12)'
-          ]
-        },
-        {
-          id: 'martes',
-          dayLabel: 'Martes',
-          title: 'Espalda y Bíceps',
-          dayOfWeek: 2,
-          exercises: [
-            'Dominadas pronas en barra multifuncional (4x6-8)',
-            'Remo unilateral con mancuerna/kettlebell (4x10 c/lado)',
-            'Dominadas supinas (chin-ups) (3x8)',
-            'Curl de bíceps con mancuernas (3x12)',
-            'Curl martillo (3x12)'
-          ]
-        },
-        {
-          id: 'jueves',
-          dayLabel: 'Jueves',
-          title: 'Piernas, Hombros y Core',
-          dayOfWeek: 4,
-          exercises: [
-            'Sentadilla copa (Goblet Squat) con kettlebell (4x12)',
-            'Zancadas con mancuernas (3x10 c/pierna)',
-            'Swing con kettlebell (4x15)',
-            'Press militar con mancuernas (4x10)',
-            'Elevaciones laterales + plancha core (3x15 / 3x45s)'
-          ]
-        },
-        {
-          id: 'viernes',
-          dayLabel: 'Viernes',
-          title: 'Torso Completo',
-          dayOfWeek: 5,
-          exercises: [
-            'Dominadas neutras o asistidas (3x8)',
-            'Press inclinado / flexiones declinadas (3x12)',
-            'Remo renegado con mancuernas (3x10)',
-            'Press Arnold con mancuernas (3x10)',
-            'Elevación de piernas colgado en barra (3x12)'
-          ]
-        }
-      ];
-
-      function getLocalDateKey(date = new Date()) {
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d = String(date.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-
-      function parseDateKey(key) {
-        const [y, m, d] = key.split('-').map(Number);
-        return new Date(y, m - 1, d);
-      }
-
-      function addDays(key, delta) {
-        const dt = parseDateKey(key);
-        dt.setDate(dt.getDate() + delta);
-        return getLocalDateKey(dt);
-      }
-
-      function formatSpanishDate(key) {
-        const dt = parseDateKey(key);
-        return dt.toLocaleDateString('es-PE', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric'
-        });
-      }
 
       function createDefaultDayTemplate() {
         const meals = {};
         MEAL_DEFAULTS.forEach(m => {
-          meals[m.key] = { done: false, kcal: m.kcal, protein: m.protein, note: m.defaultNote };
+          meals[m.key] = {
+            done: false,
+            kcal: m.kcal,
+            protein: m.protein,
+            carbs: m.carbs,
+            fat: m.fat,
+            note: m.defaultNote,
+            photoThumb: ''
+          };
         });
         return {
           meals,
+          snacks: [],
           creatine: false,
           water: 0,
           sleepHours: 0,
@@ -1129,292 +1061,21 @@
         };
       }
 
-      function createInitialDB() {
-        return {
-          version: 2,
-          demoActive: false,
-          profile: {
-            weightKg: 70,
-            heightCm: 166,
-            proteinPerKg: 1.85,
-            calorieTarget: 2550
-          },
-          days: {},
-          verticeConfig: {
-            kgCost: 75,
-            hourRate: 1.5,
-            marginPct: 120
-          },
-          quotes: [],
-          finances: [],
-          customFinTags: {
-            gasto: [],
-            ingreso: []
-          },
-          notes: [
-            { id: 'n1', category: 'Sutepra', text: 'Revisar stock y flujo de ventas de la semana', pinned: true, done: false },
-            { id: 'n2', category: 'Vértice 3D', text: 'Organizar pedidos de maquetas e impresiones', pinned: true, done: false },
-            { id: 'n3', category: 'Universidad', text: 'Avanzar pendientes de Arquitectura USAT', pinned: false, done: false }
-          ]
-        };
-      }
-
-      function applySyncedLog20261213(data) {
-        if (data.syncedLog_2026_12_13) return data;
-        const key = '2026-12-13';
-        const base = createDefaultDayTemplate();
-        const existing = data.days[key] || {};
-        const mergedMeals = Object.assign({}, base.meals, existing.meals || {});
-        mergedMeals.almuerzo = {
-          done: true,
-          kcal: 820,
-          protein: 38,
-          note: 'Chicharrón de cerdo + camote + papa + salsa criolla (cebolla)'
-        };
-        mergedMeals.merienda = {
-          done: true,
-          kcal: 460,
-          protein: 5,
-          note: 'Helado de crema (~260 kcal) + mazamorra de manzana (~200 kcal)'
-        };
-        data.days[key] = Object.assign({}, base, existing, { meals: mergedMeals });
-        data.syncedLog_2026_12_13 = true;
-        return data;
-      }
-
-      function applySyncedQuotes20261213(data) {
-        if (data.syncedQuotes_2026_12_13) return data;
-        const importedQuotes = [
-          { id: 'q_20261213_1', date: '2026-12-13', client: 'Separador de Páginas Taylor', grams: 13.81, hours: 0.5, kgCost: 70, baseCost: 1.72, price: 4.00, profit: 2.28, status: 'vendido' },
-          { id: 'q_20261213_2', date: '2026-12-13', client: 'Lobo Stray Kids', grams: 18.52, hours: 2, kgCost: 72, baseCost: 5.33, price: 11.50, profit: 6.17, status: 'vendido' },
-          { id: 'q_20261213_3', date: '2026-12-13', client: 'BTS Accesorios', grams: 21.7, hours: 5, kgCost: 72, baseCost: 9.06, price: 20.00, profit: 10.94, status: 'vendido' },
-          { id: 'q_20261213_4', date: '2026-12-13', client: '2 Gafas Cíclope', grams: 12.6, hours: 8.6, kgCost: 72, baseCost: 20.51, price: 45.00, profit: 24.49, status: 'vendido' }
-        ];
-        const existingIds = new Set((data.quotes || []).map(q => q.id));
-        const toAdd = importedQuotes.filter(q => !existingIds.has(q.id));
-        data.quotes = toAdd.concat(data.quotes || []);
-        data.syncedQuotes_2026_12_13 = true;
-        return data;
-      }
-
-      function normalizeDB(parsed) {
-        const init = createInitialDB();
-        const out = Object.assign(init, parsed || {});
-        out.profile = Object.assign(init.profile, (parsed && parsed.profile) || {});
-        out.days = parsed && parsed.days && typeof parsed.days === 'object' ? parsed.days : {};
-        out.verticeConfig = Object.assign(init.verticeConfig, (parsed && parsed.verticeConfig) || {});
-        out.quotes = Array.isArray(parsed && parsed.quotes) ? parsed.quotes : [];
-        out.finances = Array.isArray(parsed && parsed.finances) ? parsed.finances : [];
-        out.customFinTags = {
-          gasto: Array.isArray(parsed && parsed.customFinTags && parsed.customFinTags.gasto) ? parsed.customFinTags.gasto : [],
-          ingreso: Array.isArray(parsed && parsed.customFinTags && parsed.customFinTags.ingreso) ? parsed.customFinTags.ingreso : []
-        };
-        out.notes = Array.isArray(parsed && parsed.notes) && parsed.notes.length ? parsed.notes : init.notes;
-        return out;
-      }
-
-      function loadDB() {
-        let data;
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            data = createInitialDB();
-          } else {
-            const parsed = JSON.parse(raw);
-            data = normalizeDB(parsed && typeof parsed === 'object' ? parsed : null);
-          }
-        } catch (e) {
-          data = createInitialDB();
-        }
-        return applySyncedQuotes20261213(applySyncedLog20261213(data));
-      }
-
-      let cloudUser = null;
-      let cloudUnsub = null;
-      let cloudSaveTimer = null;
-      let lastCloudWriteMs = 0;
-
-      const FIREBASE_CONFIG = {
-        apiKey: "AIzaSyA81Pzs6YpqpY3Mmsyy6sZHYqnSzuoo62o",
-        authDomain: "panel-franco.firebaseapp.com",
-        projectId: "panel-franco",
-        storageBucket: "panel-franco.firebasestorage.app",
-        messagingSenderId: "286144371440",
-        appId: "1:286144371440:web:0527c49103d423dade4035"
-      };
-
-      let fbAuth = null;
-      let fbDb = null;
-      try {
-        if (window.firebase && !firebase.apps.length) {
-          firebase.initializeApp(FIREBASE_CONFIG);
-        }
-        if (window.firebase) {
-          fbAuth = firebase.auth();
-          fbDb = firebase.firestore();
-        }
-      } catch (e) {
-        // Offline or blocked SDK
-      }
-
-      function saveLocalOnly() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-        } catch (e) {
-          // Storage disabled or full
-        }
-      }
-
-      function pushToCloudNow() {
-        if (!fbDb || !cloudUser) return;
-        const ts = Date.now();
-        db.updatedAt = ts;
-        lastCloudWriteMs = ts;
-        saveLocalOnly();
-        updateCloudUI('saving');
-        fbDb.collection('users').doc(cloudUser.uid).collection('appData').doc('panel_v2')
-          .set(db)
-          .then(() => updateCloudUI('synced'))
-          .catch(() => updateCloudUI('error'));
-      }
-
-      function saveDB() {
-        db.updatedAt = Date.now();
-        saveLocalOnly();
-        if (fbDb && cloudUser) {
-          clearTimeout(cloudSaveTimer);
-          cloudSaveTimer = setTimeout(pushToCloudNow, 350);
-        }
-      }
-
-      function mergeCloudAndLocal(remote, local) {
-        const merged = normalizeDB(remote);
-        merged.profile = Object.assign(createInitialDB().profile, (remote && remote.profile) || local.profile || {});
-        merged.verticeConfig = Object.assign(createInitialDB().verticeConfig, (remote && remote.verticeConfig) || local.verticeConfig || {});
-        merged.days = Object.assign({}, local.days || {}, (remote && remote.days) || {});
-
-        const quoteMap = new Map();
-        (local.quotes || []).forEach(q => quoteMap.set(q.id, q));
-        ((remote && remote.quotes) || []).forEach(q => quoteMap.set(q.id, q));
-        merged.quotes = Array.from(quoteMap.values()).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-
-        const finMap = new Map();
-        (local.finances || []).forEach(f => finMap.set(f.id, f));
-        ((remote && remote.finances) || []).forEach(f => finMap.set(f.id, f));
-        merged.finances = Array.from(finMap.values()).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-
-        merged.customFinTags = {
-          gasto: Array.from(new Set([...(local.customFinTags?.gasto || []), ...(merged.customFinTags?.gasto || [])])),
-          ingreso: Array.from(new Set([...(local.customFinTags?.ingreso || []), ...(merged.customFinTags?.ingreso || [])]))
-        };
-
-        if (!merged.notes || !merged.notes.length) {
-          merged.notes = local.notes || createInitialDB().notes;
-        }
-        return merged;
-      }
-
-      function updateCloudUI(state) {
-        const btn = document.getElementById('btn-cloud-auth');
-        const lbl = document.getElementById('cloud-auth-label');
-        if (!btn || !lbl) return;
-        if (!cloudUser) {
-          btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 transition';
-          lbl.textContent = 'Conectar nube';
-          return;
-        }
-        if (state === 'saving') {
-          btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-2 text-xs font-semibold text-amber-200 transition';
-          lbl.textContent = 'Guardando...';
-        } else if (state === 'error') {
-          btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-2 text-xs font-semibold text-rose-200 transition';
-          lbl.textContent = 'Error nube';
-        } else {
-          btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition';
-          lbl.textContent = 'Nube activa';
-        }
-      }
-
-      function startCloudSync(user) {
-        if (!fbDb || !user) return;
-        if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
-        const docRef = fbDb.collection('users').doc(user.uid).collection('appData').doc('panel_v2');
-        let firstSnapshot = true;
-        cloudUnsub = docRef.onSnapshot((snap) => {
-          if (snap.metadata && snap.metadata.hasPendingWrites) return;
-          if (!snap.exists) {
-            pushToCloudNow();
-            return;
-          }
-          const remote = snap.data();
-          if (firstSnapshot) {
-            firstSnapshot = false;
-            const localHasExtra = Object.keys(db.days || {}).some(k => !remote.days || !remote.days[k]) ||
-              (db.quotes || []).some(q => !(remote.quotes || []).some(rq => rq.id === q.id)) ||
-              (db.finances || []).some(f => !(remote.finances || []).some(rf => rf.id === f.id));
-            if (localHasExtra) {
-              db = mergeCloudAndLocal(remote, db);
-              pushToCloudNow();
-            } else {
-              db = normalizeDB(remote);
-              saveLocalOnly();
-            }
-            renderAll();
-            updateCloudUI('synced');
-            return;
-          }
-          if (remote && remote.updatedAt && remote.updatedAt <= lastCloudWriteMs) {
-            return;
-          }
-          db = normalizeDB(remote);
-          saveLocalOnly();
-          renderAll();
-          updateCloudUI('synced');
-        }, () => {
-          updateCloudUI('error');
-        });
-      }
-
-      let db = loadDB();
-      saveDB();
-      let todayKey = getLocalDateKey();
-      let selectedDate = todayKey;
-      let activeTab = 'hoy';
-      let activeProjSub = 'vertice';
-      let v3dFilter = 'todos';
-      let v3dPriceEditedManually = false;
-      let noteFilter = 'Todas';
-      let reportYear = parseDateKey(todayKey).getFullYear();
-      let reportMonth = parseDateKey(todayKey).getMonth();
-      let finYear = parseDateKey(todayKey).getFullYear();
-      let finMonth = parseDateKey(todayKey).getMonth();
-      let finFormType = 'gasto';
-      let finFormScope = 'personal';
-      let finSelectedCategory = DEFAULT_FIN_TAGS.gasto[0];
-      let finScopeFilter = 'todos';
-      let finTypeFilter = 'todos';
-      let activeRoutineViewId = getSuggestedRoutineId(selectedDate);
-      let trendChart = null;
-      let habitChart = null;
-      let modalCallback = null;
-
-      function getSuggestedRoutineId(dateKey) {
-        const dow = parseDateKey(dateKey).getDay();
-        const found = ROUTINES.find(r => r.dayOfWeek === dow);
-        return found ? found.id : 'lunes';
-      }
-
       function getDayReadOnly(dateKey) {
         const existing = db.days[dateKey];
         if (!existing) return createDefaultDayTemplate();
         const base = createDefaultDayTemplate();
         MEAL_DEFAULTS.forEach(m => {
-          if (existing.meals && existing.meals[m.key]) {
-            base.meals[m.key] = Object.assign({}, base.meals[m.key], existing.meals[m.key]);
+          const legacyKey = (m.key === 'entrecena' && existing.meals && !existing.meals.entrecena && existing.meals.merienda)
+            ? 'merienda'
+            : m.key;
+          if (existing.meals && existing.meals[legacyKey]) {
+            base.meals[m.key] = Object.assign({}, base.meals[m.key], existing.meals[legacyKey]);
           }
         });
         return {
           meals: base.meals,
+          snacks: Array.isArray(existing.snacks) ? existing.snacks.map(s => Object.assign({}, s)) : [],
           creatine: Boolean(existing.creatine),
           water: Number(existing.water) || 0,
           sleepHours: Number(existing.sleepHours) || 0,
@@ -1436,14 +1097,19 @@
 
       function isDayActive(record) {
         if (!record) return false;
-        const anyMeal = MEAL_DEFAULTS.some(m => record.meals && record.meals[m.key] && record.meals[m.key].done);
+        const anyMeal = MEAL_DEFAULTS.some(m => {
+          const leg = (m.key === 'entrecena' && record.meals && !record.meals.entrecena && record.meals.merienda) ? 'merienda' : m.key;
+          return record.meals && record.meals[leg] && record.meals[leg].done;
+        });
+        const anySnack = Array.isArray(record.snacks) && record.snacks.length > 0;
         const anyWorkout = record.workout && (record.workout.done || (record.workout.completedExercises && record.workout.completedExercises.length > 0));
-        return anyMeal || record.creatine || (record.water > 0) || (record.sleepHours > 0) || anyWorkout || record.football || (Number(record.runKm) > 0) || Boolean((record.dailyNote || '').trim());
+        return anyMeal || anySnack || record.creatine || (record.water > 0) || (record.sleepHours > 0) || anyWorkout || record.football || (Number(record.runKm) > 0) || Boolean((record.dailyNote || '').trim());
       }
-
       function computeDayMetrics(record) {
         let protein = 0;
         let kcal = 0;
+        let carbs = 0;
+        let fat = 0;
         let mealsDone = 0;
         MEAL_DEFAULTS.forEach(m => {
           const item = record.meals[m.key];
@@ -1451,344 +1117,147 @@
             mealsDone++;
             protein += Number(item.protein) || 0;
             kcal += Number(item.kcal) || 0;
+            carbs += Number(item.carbs) || 0;
+            fat += Number(item.fat) || 0;
           }
+        });
+        const snacksList = Array.isArray(record.snacks) ? record.snacks : [];
+        snacksList.forEach(s => {
+          protein += Number(s.protein) || 0;
+          kcal += Number(s.kcal) || 0;
+          carbs += Number(s.carbs) || 0;
+          fat += Number(s.fat) || 0;
         });
         let score = 0;
         if (record.meals.desayuno.done) score += 15;
         if (record.meals.almuerzo.done) score += 20;
-        if (record.meals.merienda.done) score += 10;
+        if (record.meals.entrecena.done) score += 10;
         if (record.meals.cena.done) score += 20;
         if (record.creatine) score += 15;
         if (record.water >= 6) score += 10;
         else if (record.water > 0) score += Math.round((record.water / 6) * 10);
         if (record.sleepHours >= 7) score += 10;
         else if (record.sleepHours > 0) score += Math.round((record.sleepHours / 7) * 10);
-        return { protein, kcal, mealsDone, score: Math.min(100, score) };
+        return { protein: Math.round(protein), kcal: Math.round(kcal), carbs: Math.round(carbs), fat: Math.round(fat), mealsDone, snacksCount: snacksList.length, score: Math.min(100, score) };
       }
 
-      function getWeekRange(dateKey) {
-        const dt = parseDateKey(dateKey);
-        const day = dt.getDay();
-        const diffToMon = (day === 0 ? -6 : 1 - day);
-        const monday = new Date(dt);
-        monday.setDate(dt.getDate() + diffToMon);
-        const keys = [];
-        for (let i = 0; i < 7; i++) {
-          const cur = new Date(monday);
-          cur.setDate(monday.getDate() + i);
-          keys.push(getLocalDateKey(cur));
-        }
-        return keys;
-      }
-
-      function computeStreak() {
-        let streak = 0;
-        let cursor = todayKey;
-        if (!isDayActive(db.days[cursor])) {
-          cursor = addDays(cursor, -1);
-        }
-        while (db.days[cursor] && isDayActive(db.days[cursor])) {
-          streak++;
-          cursor = addDays(cursor, -1);
-        }
-        return streak;
-      }
-
-      function showToast(msg) {
-        const el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.remove('hidden');
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
-      }
-
-      function openConfirmModal(title, body, onConfirm) {
-        document.getElementById('modal-title').textContent = title;
-        document.getElementById('modal-body').textContent = body;
-        modalCallback = onConfirm;
-        const modal = document.getElementById('confirm-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      function closeConfirmModal() {
-        const modal = document.getElementById('confirm-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        modalCallback = null;
-      }
-
-      function setTab(tab) {
-        activeTab = tab;
-        document.querySelectorAll('.tab-view').forEach(sec => sec.classList.add('hidden'));
-        const target = document.getElementById(`view-${tab}`);
-        if (target) target.classList.remove('hidden');
-
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-          const isAct = btn.dataset.tab === tab;
-          btn.className = `tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-            isAct ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-          }`;
+      function compressImageFile(file, maxDim, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.getElementById('nut-resize-canvas') || document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
         });
-        document.querySelectorAll('.mob-tab-btn').forEach(btn => {
-          const isAct = btn.dataset.tab === tab;
-          btn.className = `mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition ${
-            isAct ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400 hover:text-slate-200'
-          }`;
-        });
-
-        if (tab === 'reporte') renderReportView();
-        if (tab === 'finanzas') renderFinanzasView();
-        lucide.createIcons();
       }
 
-      function setSelectedDate(dateKey) {
-        selectedDate = dateKey;
-        const rec = getDayReadOnly(selectedDate);
-        activeRoutineViewId = rec.workout.routineId || getSuggestedRoutineId(selectedDate);
-        renderAll();
-      }
-
-      function renderHeader() {
-        const formatted = formatSpanishDate(selectedDate);
-        document.getElementById('live-date-label').textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-        document.getElementById('date-picker').value = selectedDate;
-
-        const badge = document.getElementById('date-badge');
-        const goTodayBtn = document.getElementById('btn-go-today');
-        const banner = document.getElementById('past-day-banner');
-
-        if (selectedDate === todayKey) {
-          badge.textContent = 'HOY';
-          badge.className = 'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-          goTodayBtn.classList.add('hidden');
-          banner.classList.add('hidden');
-        } else if (selectedDate < todayKey) {
-          badge.textContent = 'HISTORIAL';
-          badge.className = 'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-amber-500/20 text-amber-300 border border-amber-500/30';
-          goTodayBtn.classList.remove('hidden');
-          banner.classList.remove('hidden');
-          document.getElementById('past-day-text').textContent = `Viendo el historial del ${formatSpanishDate(selectedDate)}. Tus cambios se guardan solo en esta fecha.`;
-        } else {
-          badge.textContent = 'PLANIFICADO';
-          badge.className = 'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-sky-500/20 text-sky-300 border border-sky-500/30';
-          goTodayBtn.classList.remove('hidden');
-          banner.classList.remove('hidden');
-          document.getElementById('past-day-text').textContent = `Fecha futura (${formatSpanishDate(selectedDate)}). Puedes volver a hoy cuando gustes.`;
+      async function analyzeFoodPhotoWithGemini(file) {
+        const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+        if (!apiKey) {
+          showToast('Pega y guarda primero tu API Key de Gemini arriba');
+          return null;
         }
-      }
-
-      function getCombinedFinancesForMonth(monthPrefix) {
-        const manual = (db.finances || []).filter(f => String(f.date || '').startsWith(monthPrefix));
-        const syncedSales = (db.quotes || [])
-          .filter(q => q.status === 'vendido' && String(q.date || '').startsWith(monthPrefix))
-          .map(q => ({
-            id: 'quote_sync_' + q.id,
-            quoteId: q.id,
-            isSyncedQuote: true,
-            date: q.date,
-            type: 'ingreso',
-            scope: 'vertice',
-            category: 'Ventas Vértice 3D',
-            amount: Number(q.price) || 0,
-            note: `${q.client || 'Venta 3D'} (${q.grams || 0}g · ganancia ${formatSoles(q.profit)})`,
-            createdAt: 0
-          }));
-        return manual.concat(syncedSales);
-      }
-
-      function renderHoyView() {
-        const rec = getDayReadOnly(selectedDate);
-        const metrics = computeDayMetrics(rec);
-        const proteinTarget = Math.round(db.profile.weightKg * db.profile.proteinPerKg);
-        const kcalTarget = db.profile.calorieTarget;
-
-        document.getElementById('kpi-day-score').textContent = `${metrics.score}%`;
-        document.getElementById('kpi-day-status').textContent =
-          metrics.score === 0 ? 'Día listo para registrar' :
-          metrics.score < 50 ? 'En marcha' :
-          metrics.score < 85 ? 'Buen avance' : 'Día sólido';
-        document.getElementById('kpi-day-bar').style.width = `${metrics.score}%`;
-
-        document.getElementById('kpi-protein').textContent = metrics.protein;
-        document.getElementById('kpi-protein-target').textContent = proteinTarget;
-        document.getElementById('kpi-kcal').textContent = metrics.kcal;
-        document.getElementById('kpi-kcal-target').textContent = kcalTarget;
-
-        const weekKeys = getWeekRange(selectedDate);
-        let weekStrength = 0;
-        let weekFootball = 0;
-        let weekRunKm = 0;
-        weekKeys.forEach(k => {
-          const d = db.days[k];
-          if (d) {
-            if (d.workout && d.workout.done) weekStrength++;
-            if (d.football) weekFootball++;
-            if (Number(d.runKm) > 0) weekRunKm += Number(d.runKm);
+        const [apiDataUrl, thumbDataUrl] = await Promise.all([
+          compressImageFile(file, 800, 0.75),
+          compressImageFile(file, 220, 0.65)
+        ]);
+        const base64Data = apiDataUrl.split(',')[1];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          contents: [{
+            parts: [
+              { text: 'Analiza esta foto de comida o bebida. Identifica el plato o alimento en español de forma breve y clara, estima las porciones visibles y devuelve su valor nutricional total.' },
+              { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                dishName: { type: 'STRING' },
+                calories: { type: 'NUMBER' },
+                protein: { type: 'NUMBER' },
+                carbs: { type: 'NUMBER' },
+                fat: { type: 'NUMBER' }
+              },
+              required: ['dishName', 'calories', 'protein', 'carbs', 'fat']
+            }
           }
+        };
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
         });
-        document.getElementById('kpi-week-strength').textContent = weekStrength;
-        document.getElementById('kpi-week-football').textContent = weekFootball;
-        document.getElementById('kpi-week-run').textContent = formatKm(weekRunKm);
-
-        const curPrefix = selectedDate.slice(0, 7);
-        const monthFins = getCombinedFinancesForMonth(curPrefix);
-        const mInc = monthFins.filter(f => f.type === 'ingreso').reduce((a, f) => a + (Number(f.amount) || 0), 0);
-        const mExp = monthFins.filter(f => f.type === 'gasto').reduce((a, f) => a + (Number(f.amount) || 0), 0);
-        const mNet = mInc - mExp;
-        const balEl = document.getElementById('kpi-month-balance');
-        balEl.textContent = formatSoles(mNet);
-        balEl.className = `text-xl sm:text-2xl font-extrabold ${mNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-        document.getElementById('kpi-month-expense').textContent = `S/ ${mExp.toFixed(0)}`;
-
-        const totalActiveDays = Object.keys(db.days).filter(k => isDayActive(db.days[k])).length;
-        document.getElementById('kpi-total-days').textContent = totalActiveDays;
-        const streak = computeStreak();
-        document.getElementById('kpi-streak').textContent = `${streak}d`;
-
-        const mealsContainer = document.getElementById('hoy-meals-grid');
-        mealsContainer.innerHTML = MEAL_DEFAULTS.map(m => {
-          const item = rec.meals[m.key];
-          return `
-            <button data-meal-toggle="${m.key}" type="button" class="flex items-start justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
-              item.done
-                ? 'border-emerald-500/40 bg-emerald-500/10'
-                : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
-            }">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="text-sm font-bold ${item.done ? 'text-emerald-300' : 'text-white'}">${m.label}</span>
-                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${item.protein}g P · ${item.kcal} kcal</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-1 truncate">${escapeHtml(item.note)}</p>
-              </div>
-              <div class="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                item.done ? 'bg-emerald-500 text-slate-950' : 'border border-slate-600 text-transparent'
-              }">
-                <i data-lucide="check" class="w-4 h-4"></i>
-              </div>
-            </button>
-          `;
-        }).join('');
-
-        const creatBtn = document.getElementById('btn-toggle-creatine');
-        creatBtn.className = `flex items-center justify-between rounded-xl border p-3.5 transition text-left ${
-          rec.creatine ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
-        }`;
-        document.getElementById('creatine-sub').textContent = rec.creatine ? 'Tomada (5g)' : 'Pendiente';
-        document.getElementById('creatine-icon').className = `h-8 w-8 rounded-lg flex items-center justify-center ${
-          rec.creatine ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
-        }`;
-        document.getElementById('creatine-icon').innerHTML = rec.creatine
-          ? '<i data-lucide="check" class="w-4 h-4"></i>'
-          : '<i data-lucide="pill" class="w-4 h-4"></i>';
-
-        document.getElementById('water-count').textContent = rec.water;
-        document.getElementById('sleep-hours').textContent = `${rec.sleepHours}h`;
-
-        const noteEl = document.getElementById('daily-note-input');
-        if (document.activeElement !== noteEl) {
-          noteEl.value = rec.dailyNote || '';
+        if (!resp.ok) {
+          throw new Error('Error API Gemini (' + resp.status + ')');
         }
-
-        const routine = ROUTINES.find(r => r.id === (rec.workout.routineId || getSuggestedRoutineId(selectedDate))) || ROUTINES[0];
-        const doneCount = rec.workout.completedExercises ? rec.workout.completedExercises.length : 0;
-        document.getElementById('hoy-workout-summary').innerHTML = `
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-bold text-white">${routine.title}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
-              rec.workout.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
-            }">${rec.workout.done ? 'Completado' : `${doneCount}/${routine.exercises.length} ejerc.`}</span>
-          </div>
-          <p class="text-[11px] text-slate-400">Rutina sugerida (${routine.dayLabel}) · Barra, mancuernas y kettlebell.</p>
-        `;
-
-        const fbQuick = document.getElementById('btn-hoy-football-quick');
-        if (rec.football) {
-          fbQuick.className = 'w-full rounded-xl border border-sky-500/40 bg-sky-500/20 px-3.5 py-3 text-xs font-bold text-sky-200 flex items-center justify-center gap-2 transition hover:bg-sky-500/30';
-          fbQuick.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i> Fútbol registrado en esta fecha';
-        } else {
-          fbQuick.className = 'w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-3 text-xs font-bold text-slate-200 flex items-center justify-center gap-2 transition hover:border-sky-500/50 hover:text-sky-300';
-          fbQuick.innerHTML = '<i data-lucide="plus-circle" class="w-4 h-4"></i> + Hoy hice fútbol';
-        }
-
-        const hoyRunStatus = document.getElementById('hoy-run-status');
-        hoyRunStatus.textContent = rec.runKm > 0 ? `${formatKm(rec.runKm)} km registrados` : 'Sin registro';
-        hoyRunStatus.className = rec.runKm > 0 ? 'text-[11px] font-bold text-orange-300' : 'text-[11px] font-semibold text-slate-400';
-        const hoyRunInput = document.getElementById('hoy-run-custom');
-        if (document.activeElement !== hoyRunInput) {
-          hoyRunInput.value = rec.runKm > 0 && ![3, 5, 10].includes(rec.runKm) ? rec.runKm : '';
-        }
-        document.querySelectorAll('#hoy-run-presets .run-preset-btn').forEach(btn => {
-          const val = Number(btn.dataset.runPreset);
-          const isAct = rec.runKm === val;
-          btn.className = `run-preset-btn rounded-lg border py-1.5 text-xs font-bold transition ${
-            isAct
-              ? 'border-orange-400 bg-orange-500 text-slate-950 shadow'
-              : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:border-orange-400/50 hover:text-orange-200'
-          }`;
-        });
-
-        const pinned = db.notes.filter(n => n.pinned && !n.done);
-        const pinnedBox = document.getElementById('hoy-pinned-notes');
-        if (!pinned.length) {
-          pinnedBox.innerHTML = '<p class="text-xs text-slate-500">No hay notas fijadas activas.</p>';
-        } else {
-          pinnedBox.innerHTML = pinned.map(n => `
-            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-2.5 flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <span class="text-[10px] font-bold uppercase tracking-wide ${getCategoryColor(n.category)}">${escapeHtml(n.category)}</span>
-                <p class="text-xs text-slate-200 mt-0.5">${escapeHtml(n.text)}</p>
-              </div>
-            </div>
-          `).join('');
-        }
+        const data = await resp.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const parsed = JSON.parse(rawText);
+        return {
+          dishName: String(parsed.dishName || 'Comida detectada'),
+          kcal: Math.round(Number(parsed.calories) || 0),
+          protein: Math.round(Number(parsed.protein) || 0),
+          carbs: Math.round(Number(parsed.carbs) || 0),
+          fat: Math.round(Number(parsed.fat) || 0),
+          photoThumb: thumbDataUrl
+        };
       }
 
-      function renderNutricionView() {
-        const rec = getDayReadOnly(selectedDate);
-        const metrics = computeDayMetrics(rec);
-        document.getElementById('nut-total-protein').textContent = metrics.protein;
-        document.getElementById('nut-total-kcal').textContent = metrics.kcal;
-
-        const proteinTarget = Math.round(db.profile.weightKg * db.profile.proteinPerKg);
-        document.getElementById('slider-protein').value = db.profile.proteinPerKg;
-        document.getElementById('slider-protein-val').textContent = `${proteinTarget} g (${db.profile.proteinPerKg.toFixed(2)} g/kg)`;
-        document.getElementById('slider-kcal').value = db.profile.calorieTarget;
-        document.getElementById('slider-kcal-val').textContent = `${db.profile.calorieTarget} kcal`;
-
-        const list = document.getElementById('nutricion-meals-list');
-        list.innerHTML = MEAL_DEFAULTS.map(m => {
-          const item = rec.meals[m.key];
-          return `
-            <div class="rounded-xl border ${item.done ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-slate-800 bg-slate-900/60'} p-4 space-y-3">
-              <div class="flex items-center justify-between gap-3">
-                <button data-meal-toggle="${m.key}" type="button" class="flex items-center gap-2.5 text-left">
-                  <span class="h-6 w-6 rounded-lg flex items-center justify-center ${
-                    item.done ? 'bg-emerald-500 text-slate-950' : 'border border-slate-600 text-transparent'
-                  }">
-                    <i data-lucide="check" class="w-4 h-4"></i>
-                  </span>
-                  <span class="text-sm font-bold ${item.done ? 'text-emerald-300' : 'text-white'}">${m.label}</span>
-                </button>
-                <span class="text-xs font-semibold ${item.done ? 'text-emerald-400' : 'text-slate-500'}">${item.done ? 'Cumplida' : 'Pendiente'}</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                <input data-meal-field="note" data-meal-key="${m.key}" type="text" value="${escapeAttr(item.note)}" class="sm:col-span-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none" placeholder="Detalle de comida" />
-                <div class="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5">
-                  <span class="text-[10px] text-slate-400">Prot (g)</span>
-                  <input data-meal-field="protein" data-meal-key="${m.key}" type="number" min="0" max="200" value="${item.protein}" class="w-full bg-transparent text-right text-xs font-bold text-emerald-300 focus:outline-none" />
-                </div>
-                <div class="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5">
-                  <span class="text-[10px] text-slate-400">Kcal</span>
-                  <input data-meal-field="kcal" data-meal-key="${m.key}" type="number" min="0" max="3000" step="10" value="${item.kcal}" class="w-full bg-transparent text-right text-xs font-bold text-amber-300 focus:outline-none" />
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
+      async function handleMealPhotoUpload(targetType, mealKeyOrSnackId, file) {
+        if (!file) return;
+        showToast('Analizando foto con Gemini 2.5 Flash...');
+        try {
+          const res = await analyzeFoodPhotoWithGemini(file);
+          if (!res) return;
+          const day = ensureDayMutable(selectedDate);
+          if (targetType === 'meal') {
+            day.meals[mealKeyOrSnackId] = {
+              done: true,
+              note: res.dishName,
+              kcal: res.kcal,
+              protein: res.protein,
+              carbs: res.carbs,
+              fat: res.fat,
+              photoThumb: res.photoThumb
+            };
+          } else if (targetType === 'snack-new') {
+            day.snacks.push({
+              id: 'snk_' + Date.now(),
+              note: res.dishName,
+              kcal: res.kcal,
+              protein: res.protein,
+              carbs: res.carbs,
+              fat: res.fat,
+              photoThumb: res.photoThumb
+            });
+          }
+          saveDB();
+          renderAll();
+          showToast(`Detectado: ${res.dishName} (${res.protein}g P · ${res.kcal} kcal)`);
+        } catch (err) {
+          showToast('No se pudo analizar la foto. Revisa tu API Key o conexión.');
+        }
       }
-
       function renderEntrenamientoView() {
         const rec = getDayReadOnly(selectedDate);
         const weekKeys = getWeekRange(selectedDate);
@@ -3289,351 +2758,5 @@
       renderAll();
     })();
   </script>
-<script>
-(function() {
-  var KEY_NAME = 'franco_gemini_api_key';
-
-  function normalizeDayMeals(d) {
-    if (!d || typeof d !== 'object') return;
-    if (!d.meals || typeof d.meals !== 'object') d.meals = {};
-    if (!d.meals.entrecena && d.meals.merienda) d.meals.entrecena = Object.assign({}, d.meals.merienda);
-    if (!d.meals.merienda && d.meals.entrecena) d.meals.merienda = Object.assign({}, d.meals.entrecena);
-    ['desayuno', 'almuerzo', 'entrecena', 'merienda', 'cena'].forEach(function(k) {
-      if (!d.meals[k] || typeof d.meals[k] !== 'object') {
-        d.meals[k] = { done: false, kcal: 0, protein: 0, carbs: 0, fat: 0, note: '', photoThumb: '' };
-      }
-    });
-    if (!Array.isArray(d.snacks)) d.snacks = [];
-  }
-
-  // Cargar respaldo 1111 si db esta vacia
-  try {
-    var backupObj = {"version":2,"demoActive":false,"profile":{"proteinPerKg":1.85,"calorieTarget":2550,"heightCm":166,"weightKg":70},"days":{"2026-12-14":{"sleepHours":8.5,"creatine":true,"workout":{"done":true,"routineId":"lunes","completedExercises":[0,1,2,4,3]},"runKm":0,"football":false,"dailyNote":"","meals":{"desayuno":{"kcal":620,"note":"Avena cocida + 2 huevos + pan con queso","protein":32,"done":true},"merienda":{"kcal":420,"note":"Yogurt griego / fruta / frutos secos","protein":22,"done":true},"cena":{"kcal":660,"protein":31,"note":"Proteína magra + papa/arroz + verduras","done":true},"almuerzo":{"protein":45,"done":true,"kcal":850,"note":"Pollo/pescado + arroz + palta + ensalada"}},"water":6},"2026-12-15":{"runKm":0,"dailyNote":"Comí chatarra hoy:\nUn helado\nEmpanada de manjar\nCaracol","sleepHours":7.5,"creatine":true,"meals":{"almuerzo":{"kcal":850,"note":"Churrasco + Garbanzos ","protein":45,"done":true},"cena":{"done":true,"protein":31,"kcal":660,"note":"Proteína magra + papa/arroz + verduras"},"desayuno":{"done":true,"protein":32,"kcal":620,"note":"Avena cocida + 2 huevos + pan con queso"},"merienda":{"kcal":420,"note":"Yogurt griego / fruta / frutos secos","done":false,"protein":22}},"water":8,"football":false,"workout":{"done":true,"completedExercises":[0,1,2,3,4],"routineId":"martes"}},"2026-12-13":{"dailyNote":"","creatine":true,"workout":{"done":false,"routineId":null,"completedExercises":[]},"runKm":0,"water":0,"meals":{"almuerzo":{"done":true,"protein":38,"note":"Chicharrón de cerdo + camote + papa + salsa criolla (cebolla)","kcal":820},"cena":{"note":"Proteína magra + papa/arroz + verduras","protein":31,"kcal":660,"done":false},"desayuno":{"note":"Avena cocida + 2 huevos + pan con queso","kcal":620,"protein":32,"done":false},"merienda":{"protein":5,"note":"Helado de crema (~260 kcal) + mazamorra de manzana (~200 kcal)","kcal":460,"done":true}},"football":false,"sleepHours":0}},"verticeConfig":{"hourRate":1.5,"kgCost":75,"marginPct":120},"quotes":[{"price":160,"hours":4,"status":"cotizado","kgCost":75,"id":"q_1797279990297","client":"Casco Daft Punk","baseCost":15,"profit":145,"date":"2026-12-14","grams":120},{"baseCost":1.72,"hours":0.5,"id":"q_20261213_1","price":4,"status":"vendido","kgCost":70,"client":"Separador de Páginas Taylor","date":"2026-12-13","grams":13.81,"profit":2.28},{"profit":6.17,"client":"Lobo Stray Kids","grams":18.52,"price":11.5,"kgCost":72,"status":"vendido","id":"q_20261213_2","hours":2,"date":"2026-12-13","baseCost":5.33},{"client":"BTS Accesorios","price":20,"hours":5,"date":"2026-12-13","profit":10.94,"baseCost":9.06,"grams":21.7,"id":"q_20261213_3","status":"vendido","kgCost":72},{"price":45,"baseCost":20.51,"client":"2 Gafas Cíclope","hours":8.6,"profit":24.49,"kgCost":72,"status":"vendido","date":"2026-12-13","grams":12.6,"id":"q_20261213_4"}],"finances":[{"scope":"personal","category":"Gustos / Otros","createdAt":1797389387115,"id":"fin_1797389387115","note":"","amount":9.7,"date":"2026-12-15","type":"gasto"},{"amount":69,"type":"gasto","date":"2026-12-15","id":"fin_1797389214695","category":"Regalo","createdAt":1797389214695,"scope":"personal","note":"Cafetera para Mamá de Ale"},{"scope":"vertice","id":"fin_1797376003809","createdAt":1797376003809,"note":"","category":"Empaque","amount":12.5,"date":"2026-12-15","type":"gasto"},{"id":"fin_1797375115129","createdAt":1797375115129,"date":"2026-12-15","amount":5,"type":"gasto","note":"","category":"Comida / Salidas","scope":"personal"},{"amount":3,"note":"","createdAt":1797374305511,"id":"fin_1797374305511","scope":"vertice","category":"Transporte / Gasolina","date":"2026-12-15","type":"gasto"},{"scope":"personal","note":"","amount":8.5,"type":"gasto","date":"2026-12-15","category":"Comida / Salidas","id":"fin_1797371615406","createdAt":1797371615406},{"amount":3,"category":"Filamento / Insumos 3D","note":"","scope":"vertice","createdAt":1797371602377,"id":"fin_1797371602377","type":"gasto","date":"2026-12-15"},{"note":"","scope":"vertice","id":"fin_1797368741792","amount":3.5,"date":"2026-12-15","type":"gasto","createdAt":1797368741792,"category":"Transporte / Gasolina"},{"amount":4,"note":"","id":"fin_1797368733887","createdAt":1797368733887,"scope":"personal","date":"2026-12-15","type":"gasto","category":"Comida / Salidas"},{"id":"fin_1797359498842","date":"2026-12-15","scope":"personal","type":"ingreso","category":"Ventas Vértice 3D","createdAt":1797359498842,"note":"","amount":50},{"id":"fin_1797307927496","date":"2026-12-14","type":"gasto","amount":33.02,"category":"Gym / Salud","note":"Accesorios para deporte","scope":"personal","createdAt":1797307927496},{"date":"2026-12-14","type":"gasto","createdAt":1797307858752,"id":"fin_1797307858752","note":"Maceta+Chocolate+Atun","amount":14.7,"category":"Gustos / Otros","scope":"personal"},{"category":"Filamento / Insumos 3D","createdAt":1797307801216,"date":"2026-12-14","id":"fin_1797307801216","type":"gasto","amount":16.22,"note":"Pegatinas NFC","scope":"vertice"}],"customFinTags":{"gasto":["Empaque","Regalo"],"ingreso":[]},"notes":[{"text":"Revisar stock y flujo de ventas de la semana","pinned":true,"id":"n1","done":true,"category":"Sutepra"},{"id":"n2","pinned":true,"done":true,"text":"Organizar pedidos de maquetas e impresiones","category":"Vértice 3D"},{"text":"Avanzar pendientes de Arquitectura USAT","category":"Universidad","pinned":false,"done":false,"id":"n3"}],"syncedLog_2026_12_13":true,"syncedQuotes_2026_12_13":true,"updatedAt":1797401535933};
-    if (backupObj && backupObj.days) {
-      Object.keys(backupObj.days).forEach(function(k) { normalizeDayMeals(backupObj.days[k]); });
-      if (typeof db !== 'undefined' && (!db.days || Object.keys(db.days).length === 0)) {
-        Object.assign(db, backupObj);
-        if (typeof saveDB === 'function') saveDB();
-        if (typeof renderAll === 'function') renderAll();
-      }
-    }
-  } catch (e) { console.error(e); }
-
-  function syncKeyUI() {
-    var k = (localStorage.getItem(KEY_NAME) || '').trim();
-    var inp = document.getElementById('input-gemini-api-key');
-    var badge = document.getElementById('gemini-key-badge');
-    if (inp && k && !inp.value) inp.value = k;
-    if (badge) {
-      badge.textContent = k ? 'API Key activa' : 'Sin API Key';
-      badge.className = k
-        ? 'rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-300'
-        : 'rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300';
-    }
-  }
-
-  function compressImg(file, maxDim, q) {
-    return new Promise(function(resolve, reject) {
-      var r = new FileReader();
-      r.onload = function(ev) {
-        var img = new Image();
-        img.onload = function() {
-          var w = img.width, h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-            else { w = Math.round((w * maxDim) / h); h = maxDim; }
-          }
-          var c = document.getElementById('nut-resize-canvas') || document.createElement('canvas');
-          c.width = w; c.height = h;
-          c.getContext('2d').drawImage(img, 0, 0, w, h);
-          resolve(c.toDataURL('image/jpeg', q));
-        };
-        img.onerror = reject;
-        img.src = ev.target.result;
-      };
-      r.onerror = reject;
-      r.readAsDataURL(file);
-    });
-  }
-
-  async function scanFood(file) {
-    var apiKey = (localStorage.getItem(KEY_NAME) || '').trim();
-    if (!apiKey) {
-      if (typeof showToast === 'function') showToast('Pega y guarda primero tu API Key (AIza...)');
-      return null;
-    }
-    var imgs = await Promise.all([compressImg(file, 800, 0.75), compressImg(file, 220, 0.65)]);
-    var b64 = imgs[0].split(',')[1];
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
-    var resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [
-          { text: 'Identifica este plato o bebida en espanol de forma breve y estima sus macros totales.' },
-          { inlineData: { mimeType: 'image/jpeg', data: b64 } }
-        ]}],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              dishName: { type: 'STRING' },
-              calories: { type: 'NUMBER' },
-              protein: { type: 'NUMBER' },
-              carbs: { type: 'NUMBER' },
-              fat: { type: 'NUMBER' }
-            },
-            required: ['dishName', 'calories', 'protein', 'carbs', 'fat']
-          }
-        }
-      })
-    });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    var data = await resp.json();
-    var p = JSON.parse(data.candidates[0].content.parts[0].text);
-    return {
-      dishName: String(p.dishName || 'Comida'),
-      kcal: Math.round(Number(p.calories) || 0),
-      protein: Math.round(Number(p.protein) || 0),
-      carbs: Math.round(Number(p.carbs) || 0),
-      fat: Math.round(Number(p.fat) || 0),
-      photoThumb: imgs[1]
-    };
-  }
-
-  function renderBlocks() {
-    var list = document.getElementById('nutricion-meals-list');
-    if (!list || typeof db === 'undefined') return;
-    if (!db.days[selectedDate]) {
-      db.days[selectedDate] = { meals: {}, snacks: [], creatine: false, water: 0, sleepHours: 0, workout: { routineId: null, completedExercises: [], done: false }, football: false, runKm: 0, dailyNote: '' };
-    }
-    normalizeDayMeals(db.days[selectedDate]);
-    var rec = db.days[selectedDate];
-
-    var blocks = [
-      { key: 'desayuno', label: '1. Desayuno' },
-      { key: 'almuerzo', label: '2. Almuerzo' },
-      { key: 'entrecena', label: '3. Entrecena' },
-      { key: 'cena', label: '4. Cena' }
-    ];
-
-    var totP = 0, totK = 0, totC = 0, totF = 0;
-    var html = blocks.map(function(b) {
-      var item = rec.meals[b.key];
-      if (item.done) {
-        totP += Number(item.protein) || 0;
-        totK += Number(item.kcal) || 0;
-        totC += Number(item.carbs) || 0;
-        totF += Number(item.fat) || 0;
-      }
-      var boxCls = item.done ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-slate-800 bg-slate-900/60';
-      var chkCls = item.done ? 'bg-emerald-500 text-slate-950' : 'border border-slate-600 text-transparent';
-      var thumb = item.photoThumb ? '<img src="' + item.photoThumb + '" class="h-12 w-12 rounded-lg object-cover border border-slate-700 shrink-0" />' : '';
-      return '<div class="rounded-xl border ' + boxCls + ' p-4 space-y-3">' +
-        '<div class="flex items-center justify-between gap-2">' +
-          '<button data-b-toggle="' + b.key + '" type="button" class="flex items-center gap-2.5 text-left">' +
-            '<span class="h-6 w-6 rounded-lg flex items-center justify-center ' + chkCls + '"><i data-lucide="check" class="w-4 h-4"></i></span>' +
-            '<span class="text-sm font-bold text-white">' + b.label + '</span>' +
-          '</button>' +
-          '<label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 px-2.5 py-1.5 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25">' +
-            '<i data-lucide="camera" class="w-3.5 h-3.5"></i> Analizar foto' +
-            '<input type="file" accept="image/*" capture="environment" data-b-photo="' + b.key + '" class="hidden" />' +
-          '</label>' +
-        '</div>' +
-        '<div class="flex items-center gap-3">' + thumb +
-          '<input data-b-field="note" data-b-key="' + b.key + '" type="text" value="' + (item.note || '').replace(/"/g, '&quot;') + '" class="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-200" placeholder="Plato o alimento" />' +
-        '</div>' +
-        '<div class="grid grid-cols-4 gap-2">' +
-          '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Prot (g)</div><input data-b-field="protein" data-b-key="' + b.key + '" type="number" value="' + (item.protein || 0) + '" class="w-full bg-transparent text-xs font-bold text-emerald-300" /></div>' +
-          '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Kcal</div><input data-b-field="kcal" data-b-key="' + b.key + '" type="number" value="' + (item.kcal || 0) + '" class="w-full bg-transparent text-xs font-bold text-amber-300" /></div>' +
-          '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Carbs (g)</div><input data-b-field="carbs" data-b-key="' + b.key + '" type="number" value="' + (item.carbs || 0) + '" class="w-full bg-transparent text-xs font-bold text-sky-300" /></div>' +
-          '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Grasas (g)</div><input data-b-field="fat" data-b-key="' + b.key + '" type="number" value="' + (item.fat || 0) + '" class="w-full bg-transparent text-xs font-bold text-rose-300" /></div>' +
-        '</div>' +
-      '</div>';
-    }).join('');
-
-    rec.snacks.forEach(function(s) {
-      totP += Number(s.protein) || 0;
-      totK += Number(s.kcal) || 0;
-      totC += Number(s.carbs) || 0;
-      totF += Number(s.fat) || 0;
-    });
-
-    var snacksRows = rec.snacks.map(function(s, i) {
-      var sThumb = s.photoThumb ? '<img src="' + s.photoThumb + '" class="h-10 w-10 rounded-lg object-cover border border-slate-700 shrink-0" />' : '';
-      return '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">' +
-        '<div class="flex items-center gap-2 min-w-0">' + sThumb +
-          '<div class="min-w-0"><div class="text-xs font-bold text-white truncate">' + (s.note || 'Snack') + '</div><div class="text-[10px] text-slate-400">' + (s.protein || 0) + 'g P · ' + (s.kcal || 0) + ' kcal</div></div>' +
-        '</div>' +
-        '<button data-snk-del="' + i + '" type="button" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-rose-300">Quitar</button>' +
-      '</div>';
-    }).join('');
-
-    html += '<div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">' +
-      '<div class="flex items-center justify-between gap-2">' +
-        '<div><div class="text-sm font-bold text-amber-200">5. Snacks / Calle (Multiples fotos)</div><p class="text-[11px] text-slate-400">Sube todas las fotos extras del dia.</p></div>' +
-        '<label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1.5">' +
-          '<i data-lucide="camera" class="w-3.5 h-3.5"></i> + Foto snack' +
-          '<input type="file" accept="image/*" capture="environment" data-b-photo="snack" class="hidden" />' +
-        '</label>' +
-      '</div>' +
-      '<div class="space-y-2">' + (snacksRows || '<p class="text-xs text-slate-500">Sin snacks hoy.</p>') + '</div>' +
-    '</div>';
-
-    list.innerHTML = html;
-    var elP = document.getElementById('nut-total-protein'); if (elP) elP.textContent = Math.round(totP);
-    var elK = document.getElementById('nut-total-kcal'); if (elK) elK.textContent = Math.round(totK);
-    var elC = document.getElementById('nut-total-carbs'); if (elC) elC.textContent = Math.round(totC);
-    var elF = document.getElementById('nut-total-fat'); if (elF) elF.textContent = Math.round(totF);
-    if (window.lucide) lucide.createIcons();
-  }
-
-  document.addEventListener('click', function(e) {
-    if (e.target.closest('#btn-save-gemini-key')) {
-      var inp = document.getElementById('input-gemini-api-key');
-      var val = inp ? inp.value.trim() : '';
-      if (val) localStorage.setItem(KEY_NAME, val);
-      else localStorage.removeItem(KEY_NAME);
-      syncKeyUI();
-      if (typeof showToast === 'function') showToast(val ? 'API Key guardada' : 'API Key borrada');
-      return;
-    }
-    var tBtn = e.target.closest('[data-b-toggle]');
-    if (tBtn) {
-      var k = tBtn.getAttribute('data-b-toggle');
-      db.days[selectedDate].meals[k].done = !db.days[selectedDate].meals[k].done;
-      if (k === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
-      if (typeof saveDB === 'function') saveDB();
-      renderBlocks();
-      return;
-    }
-    var dBtn = e.target.closest('[data-snk-del]');
-    if (dBtn) {
-      var idx = Number(dBtn.getAttribute('data-snk-del'));
-      db.days[selectedDate].snacks.splice(idx, 1);
-      if (typeof saveDB === 'function') saveDB();
-      renderBlocks();
-      return;
-    }
-    setTimeout(function() { syncKeyUI(); renderBlocks(); }, 40);
-  });
-
-  document.addEventListener('input', function(e) {
-    var inp = e.target.closest('[data-b-field]');
-    if (!inp) return;
-    var k = inp.getAttribute('data-b-key');
-    var f = inp.getAttribute('data-b-field');
-    db.days[selectedDate].meals[k][f] = f === 'note' ? inp.value : (Number(inp.value) || 0);
-    if (k === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
-    if (typeof saveDB === 'function') saveDB();
-  });
-
-  document.addEventListener('change', async function(e) {
-    var pInp = e.target.closest('[data-b-photo]');
-    if (!pInp || !pInp.files || !pInp.files[0]) return;
-    var target = pInp.getAttribute('data-b-photo');
-    var file = pInp.files[0];
-    pInp.value = '';
-    if (typeof showToast === 'function') showToast('Analizando foto con Gemini...');
-    try {
-      var res = await scanFood(file);
-      if (!res) return;
-      if (target === 'snack') {
-        db.days[selectedDate].snacks.push({ id: 's_' + Date.now(), note: res.dishName, kcal: res.kcal, protein: res.protein, carbs: res.carbs, fat: res.fat, photoThumb: res.photoThumb });
-      } else {
-        db.days[selectedDate].meals[target] = { done: true, note: res.dishName, kcal: res.kcal, protein: res.protein, carbs: res.carbs, fat: res.fat, photoThumb: res.photoThumb };
-        if (target === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
-      }
-      if (typeof saveDB === 'function') saveDB();
-      renderBlocks();
-      if (typeof showToast === 'function') showToast('Detectado: ' + res.dishName + ' (' + res.protein + 'g P)');
-    } catch (err) {
-      console.error(err);
-      if (typeof showToast === 'function') showToast('Error de API Key o red. Usa una clave AIza...');
-    }
-  });
-
-  syncKeyUI();
-  renderBlocks();
-})();
-</script>
-<script>
-(function(){
-  var K='franco_gemini_api_key';
-  function norm(d){
-    if(!d||typeof d!=='object')return;
-    if(!d.meals)d.meals={};
-    if(!d.meals.entrecena&&d.meals.merienda)d.meals.entrecena=Object.assign({},d.meals.merienda);
-    if(!d.meals.merienda&&d.meals.entrecena)d.meals.merienda=Object.assign({},d.meals.entrecena);
-    ['desayuno','almuerzo','entrecena','merienda','cena'].forEach(function(k){
-      if(!d.meals[k])d.meals[k]={done:false,kcal:0,protein:0,carbs:0,fat:0,note:'',photoThumb:''};
-    });
-    if(!Array.isArray(d.snacks))d.snacks=[];
-  }
-  function paint(){
-    var list=document.getElementById('nutricion-meals-list');
-    if(!list||typeof db==='undefined')return;
-    if(list.getAttribute('data-cam-ok')==='1'&&list.querySelector('[data-c-photo]'))return;
-    if(!db.days[selectedDate])db.days[selectedDate]={meals:{},snacks:[],creatine:false,water:0,sleepHours:0,workout:{routineId:null,completedExercises:[],done:false},football:false,runKm:0,dailyNote:''};
-    norm(db.days[selectedDate]);
-    var rec=db.days[selectedDate],tp=0,tk=0,tc=0,tf=0;
-    var bs=[{k:'desayuno',l:'1. Desayuno'},{k:'almuerzo',l:'2. Almuerzo'},{k:'entrecena',l:'3. Entrecena'},{k:'cena',l:'4. Cena'}];
-    var out=bs.map(function(b){
-      var it=rec.meals[b.k];
-      if(it.done){tp+=+it.protein||0;tk+=+it.kcal||0;tc+=+it.carbs||0;tf+=+it.fat||0;}
-      var th=it.photoThumb?'<img src="'+it.photoThumb+'" class="h-14 w-14 rounded-xl object-cover border border-slate-700 shrink-0"/>':'';
-      return '<div class="rounded-xl border '+(it.done?'border-emerald-500/40 bg-emerald-500/5':'border-slate-800 bg-slate-900/60')+' p-4 space-y-3"><div class="flex items-center justify-between gap-2"><button data-c-tog="'+b.k+'" type="button" class="flex items-center gap-2.5 text-left"><span class="h-6 w-6 rounded-lg flex items-center justify-center '+(it.done?'bg-emerald-500 text-slate-950':'border border-slate-600 text-transparent')+'"><i data-lucide="check" class="w-4 h-4"></i></span><span class="text-sm font-bold text-white">'+b.l+'</span></button><label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 px-3 py-1.5 text-xs font-bold text-sky-300"><i data-lucide="camera" class="w-4 h-4"></i> Analizar foto<input type="file" accept="image/*" capture="environment" data-c-photo="'+b.k+'" class="hidden"/></label></div><div class="flex items-center gap-3">'+th+'<input data-c-f="note" data-c-k="'+b.k+'" type="text" value="'+(it.note||'').replace(/"/g,'&quot;')+'" class="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-200"/></div><div class="grid grid-cols-4 gap-2"><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Prot</div><input data-c-f="protein" data-c-k="'+b.k+'" type="number" value="'+(it.protein||0)+'" class="w-full bg-transparent text-xs font-bold text-emerald-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Kcal</div><input data-c-f="kcal" data-c-k="'+b.k+'" type="number" value="'+(it.kcal||0)+'" class="w-full bg-transparent text-xs font-bold text-amber-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Carbs</div><input data-c-f="carbs" data-c-k="'+b.k+'" type="number" value="'+(it.carbs||0)+'" class="w-full bg-transparent text-xs font-bold text-sky-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Grasas</div><input data-c-f="fat" data-c-k="'+b.k+'" type="number" value="'+(it.fat||0)+'" class="w-full bg-transparent text-xs font-bold text-rose-300"/></div></div></div>';
-    }).join('');
-    rec.snacks.forEach(function(s){tp+=+s.protein||0;tk+=+s.kcal||0;tc+=+s.carbs||0;tf+=+s.fat||0;});
-    var sr=rec.snacks.map(function(s,i){
-      var st=s.photoThumb?'<img src="'+s.photoThumb+'" class="h-11 w-11 rounded-lg object-cover border border-slate-700 shrink-0"/>':'';
-      return '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2.5"><div class="flex items-center gap-2.5 min-w-0">'+st+'<div class="min-w-0"><div class="text-xs font-bold text-white truncate">'+(s.note||'Snack')+'</div><div class="text-[10px] text-slate-400">'+(s.protein||0)+'g P · '+(s.kcal||0)+' kcal</div></div></div><button data-c-del="'+i+'" type="button" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-rose-300">Quitar</button></div>';
-    }).join('');
-    out+='<div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3"><div class="flex items-center justify-between gap-2"><div><div class="text-sm font-bold text-amber-200">5. Snacks / Calle</div><p class="text-[11px] text-slate-400">Multiples fotos del dia</p></div><label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs px-3 py-1.5"><i data-lucide="camera" class="w-4 h-4"></i> + Foto snack<input type="file" accept="image/*" capture="environment" data-c-photo="snack" class="hidden"/></label></div><div class="space-y-2">'+(sr||'<p class="text-xs text-slate-500">Sin snacks hoy.</p>')+'</div></div>';
-    list.setAttribute('data-cam-ok','1');list.innerHTML=out;
-    var p=document.getElementById('nut-total-protein');if(p)p.textContent=Math.round(tp);
-    var k=document.getElementById('nut-total-kcal');if(k)k.textContent=Math.round(tk);
-    var c=document.getElementById('nut-total-carbs');if(c)c.textContent=Math.round(tc);
-    var g=document.getElementById('nut-total-fat');if(g)g.textContent=Math.round(tf);
-    if(window.lucide)lucide.createIcons();
-  }
-  function ref(){var l=document.getElementById('nutricion-meals-list');if(l)l.removeAttribute('data-cam-ok');paint();}
-  function cmp(f,m,q){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){var im=new Image();im.onload=function(){var w=im.width,h=im.height;if(Math.max(w,h)>m){var s=m/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',q));};im.onerror=rej;im.src=e.target.result;};r.onerror=rej;r.readAsDataURL(f);});}
-  async function scan(f){
-    var k=(localStorage.getItem(K)||'').trim();if(!k){if(typeof showToast==='function')showToast('Guarda tu API Key arriba');return null;}
-    var ims=await Promise.all([cmp(f,800,0.75),cmp(f,220,0.65)]);
-    var u='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(k);
-    var rp=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'Identifica este plato en espanol breve y estima macros totales.'},{inlineData:{mimeType:'image/jpeg',data:ims[0].split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dishName:{type:'STRING'},calories:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['dishName','calories','protein','carbs','fat']}}})});
-    if(!rp.ok)throw new Error('HTTP '+rp.status);
-    var dt=await rp.json(),p=JSON.parse(dt.candidates[0].content.parts[0].text);
-    return{dishName:String(p.dishName||'Comida'),kcal:Math.round(+p.calories||0),protein:Math.round(+p.protein||0),carbs:Math.round(+p.carbs||0),fat:Math.round(+p.fat||0),photoThumb:ims[1]};
-  }
-  document.addEventListener('click',function(e){
-    var t=e.target.closest('[data-c-tog]');if(t){var k=t.getAttribute('data-c-tog');db.days[selectedDate].meals[k].done=!db.days[selectedDate].meals[k].done;if(k==='entrecena')db.days[selectedDate].meals.merienda=Object.assign({},db.days[selectedDate].meals.entrecena);if(typeof saveDB==='function')saveDB();ref();return;}
-    var d=e.target.closest('[data-c-del]');if(d){db.days[selectedDate].snacks.splice(+d.getAttribute('data-c-del'),1);if(typeof saveDB==='function')saveDB();ref();return;}
-    setTimeout(ref,80);
-  });
-  document.addEventListener('input',function(e){
-    var i=e.target.closest('[data-c-f]');if(!i)return;
-    var k=i.getAttribute('data-c-k'),f=i.getAttribute('data-c-f');
-    db.days[selectedDate].meals[k][f]=f==='note'?i.value:(+i.value||0);
-    if(k==='entrecena')db.days[selectedDate].meals.merienda=Object.assign({},db.days[selectedDate].meals.entrecena);
-    if(typeof saveDB==='function')saveDB();
-  });
-  document.addEventListener('change',async function(e){
-    var p=e.target.closest('[data-c-photo]');if(!p||!p.files||!p.files[0])return;
-    var tg=p.getAttribute('data-c-photo'),fl=p.files[0];p.value='';
-    if(typeof showToast==='function')showToast('Analizando foto...');
-    try{
-      var r=await scan(fl);if(!r)return;
-      if(tg==='snack')db.days[selectedDate].snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb});
-      else{db.days[selectedDate].meals[tg]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb};if(tg==='entrecena')db.days[selectedDate].meals.merienda=Object.assign({},db.days[selectedDate].meals.entrecena);}
-      if(typeof saveDB==='function')saveDB();ref();
-      if(typeof showToast==='function')showToast('Detectado: '+r.dishName+' ('+r.protein+'g P)');
-    }catch(er){if(typeof showToast==='function')showToast('Error foto: '+(er.message||'revisa API Key'));}
-  });
-  setInterval(paint,600);ref();
-})();
-</script></body>
+</body>
 </html>
