@@ -3364,7 +3364,7 @@
     }
     var imgs = await Promise.all([compressImg(file, 800, 0.75), compressImg(file, 220, 0.65)]);
     var b64 = imgs[0].split(',')[1];
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
     var resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3603,7 +3603,7 @@
   async function scan(f){
     var k=(localStorage.getItem(K)||'').trim();if(!k){if(typeof showToast==='function')showToast('Guarda tu API Key arriba');return null;}
     var ims=await Promise.all([cmp(f,800,0.75),cmp(f,220,0.65)]);
-    var u='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(k);
+    var u='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+encodeURIComponent(k);
     var rp=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'Identifica este plato en espanol breve y estima macros totales.'},{inlineData:{mimeType:'image/jpeg',data:ims[0].split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dishName:{type:'STRING'},calories:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['dishName','calories','protein','carbs','fat']}}})});
     if(!rp.ok)throw new Error('HTTP '+rp.status);
     var dt=await rp.json(),p=JSON.parse(dt.candidates[0].content.parts[0].text);
@@ -3640,11 +3640,29 @@
 
 
 
+
+
 <!-- CAMARA_VFINAL -->
 <script>
 (function(){
   var K='franco_gemini_api_key', busy=false;
   function getDt(){return(typeof selectedDate!=='undefined'&&selectedDate)?selectedDate:new Date().toISOString().slice(0,10);}
+  function getApiKey(){
+    var candidates=[
+      document.getElementById('gemini-api-key-input'),
+      document.querySelector('input[placeholder*="AIza"]'),
+      document.querySelector('input[placeholder*="API"]'),
+      document.querySelector('input[type="password"]')
+    ];
+    for(var i=0;i<candidates.length;i++){
+      if(candidates[i]&&candidates[i].value&&candidates[i].value.trim().length>10){
+        var v=candidates[i].value.trim();
+        localStorage.setItem(K,v);
+        return v;
+      }
+    }
+    return (localStorage.getItem(K)||localStorage.getItem('gemini_api_key')||'').trim();
+  }
   function setStatus(msg,tone){
     var box=document.getElementById('cam-live-status');
     if(!box){
@@ -3692,38 +3710,72 @@
       var active=document.activeElement;
       if(!force&&active&&list.contains(active)&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA'))return;
       var dt=getDt();
-      if(!force&&list.getAttribute('data-cam-vfinal')==='1'&&list.getAttribute('data-cam-dt')===dt&&list.querySelector('[data-c-photo]'))return;
+      if(!force&&list.getAttribute('data-cam-vfinal')==='3'&&list.getAttribute('data-cam-dt')===dt&&list.querySelector('[data-c-photo]'))return;
       var rec=ensureRec(dt);
       var bs=[{k:'desayuno',l:'1. Desayuno'},{k:'almuerzo',l:'2. Almuerzo'},{k:'entrecena',l:'3. Entrecena'},{k:'cena',l:'4. Cena'}];
       var out=bs.map(function(b){
         var it=rec.meals[b.k];
         var th=it.photoThumb?'<img src="'+it.photoThumb+'" class="h-14 w-14 rounded-xl object-cover border border-slate-700 shrink-0"/>':'';
-        return '<div class="rounded-xl border '+(it.done?'border-emerald-500/40 bg-emerald-500/5':'border-slate-800 bg-slate-900/60')+' p-4 space-y-3"><div class="flex items-center justify-between gap-2"><button data-c-tog="'+b.k+'" type="button" class="flex items-center gap-2.5 text-left"><span class="h-6 w-6 rounded-lg flex items-center justify-center '+(it.done?'bg-emerald-500 text-slate-950':'border border-slate-600 text-transparent')+'">✓</span><span class="text-sm font-bold text-white">'+b.l+'</span></button><label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 px-3 py-1.5 text-xs font-extrabold shadow">📷 Analizar foto<input type="file" accept="image/*" data-c-photo="'+b.k+'" class="hidden"/></label></div><div class="flex items-center gap-3">'+th+'<input data-c-f="note" data-c-k="'+b.k+'" type="text" value="'+(it.note||'').replace(/"/g,'&quot;')+'" class="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100" placeholder="Escribe plato o alimento..."/></div><div class="grid grid-cols-4 gap-2"><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Prot</div><input data-c-f="protein" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.protein||0)+'" class="w-full bg-transparent text-xs font-bold text-emerald-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Kcal</div><input data-c-f="kcal" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.kcal||0)+'" class="w-full bg-transparent text-xs font-bold text-amber-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Carbs</div><input data-c-f="carbs" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.carbs||0)+'" class="w-full bg-transparent text-xs font-bold text-sky-300"/></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Grasas</div><input data-c-f="fat" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.fat||0)+'" class="w-full bg-transparent text-xs font-bold text-rose-300"/></div></div></div>';
+        return '<div class="rounded-xl border '+(it.done?'border-emerald-500/40 bg-emerald-500/5':'border-slate-800 bg-slate-900/60')+' p-4 space-y-3">'+
+          '<div class="flex items-center justify-between gap-2">'+
+            '<button data-c-tog="'+b.k+'" type="button" class="flex items-center gap-2.5 text-left">'+
+              '<span class="h-6 w-6 rounded-lg flex items-center justify-center '+(it.done?'bg-emerald-500 text-slate-950':'border border-slate-600 text-transparent')+'">✓</span>'+
+              '<span class="text-sm font-bold text-white">'+b.l+'</span>'+
+            '</button>'+
+            '<label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 px-3 py-1.5 text-xs font-extrabold shadow">'+
+              '📷 Analizar foto'+
+              '<input type="file" accept="image/*" data-c-photo="'+b.k+'" class="hidden"/>'+
+            '</label>'+
+          '</div>'+
+          '<div class="flex items-center gap-2">'+th+
+            '<input data-c-f="note" data-c-k="'+b.k+'" type="text" value="'+(it.note||'').replace(/"/g,'&quot;')+'" class="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100" placeholder="Escribe lo que comiste y pulsa ✨..."/>'+
+            '<button data-c-calc="'+b.k+'" type="button" class="shrink-0 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3 py-2.5 text-xs font-extrabold">✨ IA</button>'+
+          '</div>'+
+          '<div class="grid grid-cols-4 gap-2">'+
+            '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Prot</div><input data-c-f="protein" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.protein||0)+'" class="w-full bg-transparent text-xs font-bold text-emerald-300"/></div>'+
+            '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Kcal</div><input data-c-f="kcal" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.kcal||0)+'" class="w-full bg-transparent text-xs font-bold text-amber-300"/></div>'+
+            '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Carbs</div><input data-c-f="carbs" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.carbs||0)+'" class="w-full bg-transparent text-xs font-bold text-sky-300"/></div>'+
+            '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Grasas</div><input data-c-f="fat" data-c-k="'+b.k+'" type="number" inputmode="decimal" value="'+(it.fat||0)+'" class="w-full bg-transparent text-xs font-bold text-rose-300"/></div>'+
+          '</div>'+
+        '</div>';
       }).join('');
       var sr=rec.snacks.map(function(s,i){
         var st=s.photoThumb?'<img src="'+s.photoThumb+'" class="h-11 w-11 rounded-lg object-cover border border-slate-700 shrink-0"/>':'';
-        return '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2.5"><div class="flex items-center gap-2.5 min-w-0">'+st+'<div class="min-w-0"><div class="text-xs font-bold text-white truncate">'+(s.note||'Snack')+'</div><div class="text-[10px] text-slate-400">'+(s.protein||0)+'g P · '+(s.kcal||0)+' kcal · '+(s.carbs||0)+'g C · '+(s.fat||0)+'g G</div></div></div><button data-c-del="'+i+'" type="button" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-rose-300">Quitar</button></div>';
+        return '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">'+
+          '<div class="flex items-center gap-2.5 min-w-0">'+st+'<div class="min-w-0"><div class="text-xs font-bold text-white truncate">'+(s.note||'Snack')+'</div><div class="text-[10px] text-slate-400">'+(s.protein||0)+'g P · '+(s.kcal||0)+' kcal · '+(s.carbs||0)+'g C · '+(s.fat||0)+'g G</div></div></div>'+
+          '<button data-c-del="'+i+'" type="button" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-rose-300">Quitar</button>'+
+        '</div>';
       }).join('');
-      out+='<div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3"><div class="flex items-center justify-between gap-2"><div><div class="text-sm font-bold text-amber-200">5. Snacks / Calle</div><p class="text-[11px] text-slate-400">Múltiples fotos del día</p></div><label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1.5 shadow">📷 + Foto snack<input type="file" accept="image/*" data-c-photo="snack" class="hidden"/></label></div><div class="space-y-2">'+(sr||'<p class="text-xs text-slate-500">Sin snacks hoy.</p>')+'</div></div>';
-      list.setAttribute('data-cam-vfinal','1');
+      out+='<div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">'+
+        '<div class="flex items-center justify-between gap-2">'+
+          '<div><div class="text-sm font-bold text-amber-200">5. Snacks / Calle</div><p class="text-[11px] text-slate-400">Por foto o escrito</p></div>'+
+          '<label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1.5 shadow">📷 + Foto snack<input type="file" accept="image/*" data-c-photo="snack" class="hidden"/></label>'+
+        '</div>'+
+        '<div class="flex items-center gap-2">'+
+          '<input id="cam-snack-text" type="text" class="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-100" placeholder="O escribe un snack (ej. yogur griego con mani)..."/>'+
+          '<button data-c-calc="snack" type="button" class="shrink-0 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 px-3 py-2 text-xs font-bold">✨ IA</button>'+
+        '</div>'+
+        '<div class="space-y-2">'+(sr||'<p class="text-xs text-slate-500">Sin snacks hoy.</p>')+'</div>'+
+      '</div>';
+      list.setAttribute('data-cam-vfinal','3');
       list.setAttribute('data-cam-dt',dt);
       list.innerHTML=out;
       updateTotals(rec);
     }catch(err){console.error('CAMARA_ERR:',err);}
   }
   function cmp(f,m,q){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){var im=new Image();im.onload=function(){var w=im.width,h=im.height;if(Math.max(w,h)>m){var s=m/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',q));};im.onerror=function(){rej(new Error('No se pudo leer la imagen'));};im.src=e.target.result;};r.onerror=function(){rej(new Error('Error leyendo archivo'));};r.readAsDataURL(f);});}
-  async function scan(f){
-    var inp=document.getElementById('gemini-api-key-input');
-    var k=((inp&&inp.value)||localStorage.getItem(K)||'').trim();
-    if(!k)throw new Error('Falta pegar y guardar tu API Key arriba');
-    localStorage.setItem(K,k);
-    var ims=await Promise.all([cmp(f,640,0.72),cmp(f,200,0.62)]);
-    var u='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(k);
+  async function askGemini(parts){
+    var k=getApiKey();
+    if(!k)throw new Error('Pega y guarda tu API Key arriba primero');
+    var isAiza=k.indexOf('AIza')===0;
+    var u='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'+(isAiza?('?key='+encodeURIComponent(k)):'');
+    var headers={'Content-Type':'application/json'};
+    if(!isAiza)headers['x-goog-api-key']=k;
     var rp=await fetch(u,{
       method:'POST',
-      headers:{'Content-Type':'application/json','x-goog-api-key':k},
+      headers:headers,
       body:JSON.stringify({
-        contents:[{parts:[{text:'Identifica este plato o bebida en espanol de forma breve y estima sus macros totales en gramos y calorias.'},{inlineData:{mimeType:'image/jpeg',data:ims[0].split(',')[1]}}]}],
+        contents:[{parts:parts}],
         generationConfig:{
           responseMimeType:'application/json',
           responseSchema:{type:'OBJECT',properties:{dishName:{type:'STRING'},calories:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['dishName','calories','protein','carbs','fat']}
@@ -3732,15 +3784,40 @@
     });
     if(!rp.ok){
       var errTxt='';try{var ej=await rp.json();errTxt=(ej.error&&ej.error.message)||'';}catch(_){}
-      throw new Error('API '+rp.status+(errTxt?': '+errTxt:''));
+      throw new Error('Error API '+rp.status+(errTxt?': '+errTxt:''));
     }
     var dt=await rp.json();
     var raw=dt&&dt.candidates&&dt.candidates[0]&&dt.candidates[0].content&&dt.candidates[0].content.parts&&dt.candidates[0].content.parts[0]&&dt.candidates[0].content.parts[0].text;
-    if(!raw)throw new Error('Respuesta vacia de Gemini');
+    if(!raw)throw new Error('Gemini devolvio respuesta vacia');
     var p=JSON.parse(raw);
-    return{dishName:String(p.dishName||'Comida'),kcal:Math.round(+p.calories||0),protein:Math.round(+p.protein||0),carbs:Math.round(+p.carbs||0),fat:Math.round(+p.fat||0),photoThumb:ims[1]};
+    return{dishName:String(p.dishName||'Comida'),kcal:Math.round(+p.calories||0),protein:Math.round(+p.protein||0),carbs:Math.round(+p.carbs||0),fat:Math.round(+p.fat||0)};
+  }
+  async function analyzeTextSlot(slot){
+    if(busy)return;
+    var dt=getDt(),rec=ensureRec(dt);
+    var txt=slot==='snack'?(document.getElementById('cam-snack-text')&&document.getElementById('cam-snack-text').value||'').trim():(rec.meals[slot]&&rec.meals[slot].note||'').trim();
+    if(!txt){setStatus('⚠️ Escribe primero lo que comiste antes de pulsar ✨ IA','err');return;}
+    busy=true;
+    setStatus('⏳ Calculando macros de "'+txt+'" con Gemini...','info');
+    try{
+      var r=await askGemini([{text:'Estima los macros nutricionales totales (calorias, proteinas, carbohidratos y grasas en gramos) para esta comida en Peru: '+txt}]);
+      if(slot==='snack'){
+        rec.snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:''});
+      }else{
+        var prevThumb=(rec.meals[slot]&&rec.meals[slot].photoThumb)||'';
+        rec.meals[slot]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:prevThumb};
+        if(slot==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);
+      }
+      if(typeof saveDB==='function')saveDB();
+      paint(true);
+      setStatus('✅ '+r.dishName+': '+r.protein+'g Prot · '+r.kcal+' kcal · '+r.carbs+'g Carbs · '+r.fat+'g Grasas','ok');
+    }catch(er){
+      setStatus('❌ '+(er.message||'No se pudo calcular'),'err');
+    }finally{busy=false;}
   }
   document.addEventListener('click',function(e){
+    var cBtn=e.target.closest('[data-c-calc]');
+    if(cBtn){analyzeTextSlot(cBtn.getAttribute('data-c-calc'));return;}
     if(e.target.closest('#nutricion-meals-list input')||e.target.closest('label'))return;
     var dt=getDt(),rec=ensureRec(dt);
     var t=e.target.closest('[data-c-tog]');
@@ -3748,6 +3825,12 @@
     var d=e.target.closest('[data-c-del]');
     if(d){rec.snacks.splice(+d.getAttribute('data-c-del'),1);if(typeof saveDB==='function')saveDB();paint(true);return;}
     setTimeout(function(){paint(false);},120);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Enter')return;
+    var inp=e.target.closest('[data-c-f="note"]');
+    if(inp){e.preventDefault();analyzeTextSlot(inp.getAttribute('data-c-k'));return;}
+    if(e.target&&e.target.id==='cam-snack-text'){e.preventDefault();analyzeTextSlot('snack');}
   });
   document.addEventListener('input',function(e){
     var i=e.target.closest('[data-c-f]');if(!i)return;
@@ -3767,14 +3850,14 @@
     busy=true;
     setStatus('⏳ Procesando foto y consultando Gemini 2.5 Flash...','info');
     try{
-      var r=await scan(fl);
-      if(tg==='snack')rec.snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb});
-      else{rec.meals[tg]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb};if(tg==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);}
+      var ims=await Promise.all([cmp(fl,640,0.72),cmp(fl,200,0.62)]);
+      var r=await askGemini([{text:'Identifica este plato o bebida en espanol de forma breve y estima sus macros totales en gramos y calorias.'},{inlineData:{mimeType:'image/jpeg',data:ims[0].split(',')[1]}}]);
+      if(tg==='snack')rec.snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:ims[1]});
+      else{rec.meals[tg]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:ims[1]};if(tg==='entrecena')rec.meals.merienda=Object.assign({},rec.meals.entrecena);}
       if(typeof saveDB==='function')saveDB();
       paint(true);
       setStatus('✅ Detectado: '+r.dishName+' ('+r.protein+'g P · '+r.kcal+' kcal · '+r.carbs+'g C · '+r.fat+'g G)','ok');
     }catch(er){
-      console.error('SCAN_ERR:',er);
       setStatus('❌ '+(er.message||'Error al analizar la foto'),'err');
     }finally{busy=false;}
   });
