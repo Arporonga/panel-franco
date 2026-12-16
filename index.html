@@ -325,19 +325,75 @@
 
     <!-- TAB 2: NUTRICIÓN -->
     <section id="view-nutricion" class="tab-view hidden space-y-5 fade-in">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="lg:col-span-2 glass-card rounded-2xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-white">Comidas del día seleccionado</h2>
-              <p class="text-xs text-slate-400">Marca cada comida y ajusta proteína o calorías si comiste distinto hoy.</p>
-            </div>
-            <div class="text-right">
-              <div class="text-sm font-bold text-emerald-400"><span id="nut-total-protein">0</span> g proteína</div>
-              <div class="text-xs text-slate-400"><span id="nut-total-kcal">0</span> kcal registradas</div>
-            </div>
+      <div class="glass-card rounded-2xl p-4 border-sky-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="h-9 w-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-300 shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
           </div>
-          <div id="nutricion-meals-list" class="space-y-3"></div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white flex items-center gap-2">
+              Escaner Nutricional IA (Gemini 2.5 Flash)
+              <span id="gemini-key-badge" class="rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300">Sin API Key</span>
+            </div>
+            <p class="text-[11px] text-slate-400 truncate">Se guarda solo en tu navegador (localStorage), nunca en GitHub.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <input id="input-gemini-api-key" type="password" placeholder="Pega tu API Key (AIza...)" class="w-44 sm:w-56 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none" />
+          <button id="btn-save-gemini-key" type="button" class="rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs px-3.5 py-2 transition">
+            Guardar
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="glass-card rounded-2xl p-3.5">
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>Proteina</span>
+            <span class="font-bold text-emerald-400"><span id="nut-total-protein">0</span> / <span id="nut-target-protein-lbl">130</span>g</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="bar-nut-protein" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5">
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>Calorias</span>
+            <span class="font-bold text-amber-400"><span id="nut-total-kcal">0</span> / <span id="nut-target-kcal-lbl">2550</span></span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="bar-nut-kcal" class="h-full rounded-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5">
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>Carbohidratos</span>
+            <span class="font-bold text-sky-400"><span id="nut-total-carbs">0</span> / <span id="nut-target-carbs-lbl">310</span>g</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="bar-nut-carbs" class="h-full rounded-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5">
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>Grasas</span>
+            <span class="font-bold text-rose-400"><span id="nut-total-fat">0</span> / <span id="nut-target-fat-lbl">70</span>g</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="bar-nut-fat" class="h-full rounded-full bg-rose-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 space-y-4">
+          <div class="glass-card rounded-2xl p-5 space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-white">5 Bloques diarios por foto o registro</h2>
+              <p class="text-xs text-slate-400">Toma o sube una foto de tu plato para calcular macros con IA o edita los valores directo.</p>
+            </div>
+            <div id="nutricion-meals-list" class="space-y-3"></div>
+          </div>
         </div>
 
         <div class="space-y-5">
@@ -345,35 +401,22 @@
             <h2 class="text-sm font-bold text-white">Metas diarias (70 kg)</h2>
             <div>
               <div class="flex justify-between text-xs mb-1.5">
-                <span class="text-slate-300">Proteína objetivo (1.6 – 2.0 g/kg)</span>
+                <span class="text-slate-300">Proteina objetivo (1.6 - 2.1 g/kg)</span>
                 <span id="slider-protein-val" class="font-bold text-emerald-400">130 g</span>
               </div>
               <input id="slider-protein" type="range" min="1.6" max="2.1" step="0.05" value="1.85" class="w-full" />
-              <div class="flex justify-between text-[10px] text-slate-500 mt-1">
-                <span>1.6 g/kg (112g)</span>
-                <span>2.1 g/kg (147g)</span>
-              </div>
             </div>
-
             <div>
               <div class="flex justify-between text-xs mb-1.5">
-                <span class="text-slate-300">Meta calórica (ligero superávit)</span>
+                <span class="text-slate-300">Meta calorica (ligero superavit)</span>
                 <span id="slider-kcal-val" class="font-bold text-amber-400">2550 kcal</span>
               </div>
               <input id="slider-kcal" type="range" min="2100" max="3000" step="50" value="2550" class="w-full" />
-              <div class="flex justify-between text-[10px] text-slate-500 mt-1">
-                <span>2100 kcal</span>
-                <span>3000 kcal</span>
-              </div>
-            </div>
-
-            <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 text-xs text-slate-300 space-y-1.5">
-              <div class="font-semibold text-white">Recordatorio clave</div>
-              <p class="text-slate-400 leading-relaxed">Prioriza proteína en el desayuno (agrega huevos o scoop a tu avena cocida con pan con queso) para llegar a ~130 g sin esfuerzo.</p>
             </div>
           </div>
         </div>
       </div>
+      <canvas id="nut-resize-canvas" class="hidden"></canvas>
     </section>
 
     <!-- TAB 3: RUTINA & FÚTBOL -->
@@ -3246,5 +3289,274 @@
       renderAll();
     })();
   </script>
+<script>
+(function() {
+  var KEY_NAME = 'franco_gemini_api_key';
+
+  function normalizeDayMeals(d) {
+    if (!d || typeof d !== 'object') return;
+    if (!d.meals || typeof d.meals !== 'object') d.meals = {};
+    if (!d.meals.entrecena && d.meals.merienda) d.meals.entrecena = Object.assign({}, d.meals.merienda);
+    if (!d.meals.merienda && d.meals.entrecena) d.meals.merienda = Object.assign({}, d.meals.entrecena);
+    ['desayuno', 'almuerzo', 'entrecena', 'merienda', 'cena'].forEach(function(k) {
+      if (!d.meals[k] || typeof d.meals[k] !== 'object') {
+        d.meals[k] = { done: false, kcal: 0, protein: 0, carbs: 0, fat: 0, note: '', photoThumb: '' };
+      }
+    });
+    if (!Array.isArray(d.snacks)) d.snacks = [];
+  }
+
+  // Cargar respaldo 1111 si db esta vacia
+  try {
+    var backupObj = {"version":2,"demoActive":false,"profile":{"proteinPerKg":1.85,"calorieTarget":2550,"heightCm":166,"weightKg":70},"days":{"2026-12-14":{"sleepHours":8.5,"creatine":true,"workout":{"done":true,"routineId":"lunes","completedExercises":[0,1,2,4,3]},"runKm":0,"football":false,"dailyNote":"","meals":{"desayuno":{"kcal":620,"note":"Avena cocida + 2 huevos + pan con queso","protein":32,"done":true},"merienda":{"kcal":420,"note":"Yogurt griego / fruta / frutos secos","protein":22,"done":true},"cena":{"kcal":660,"protein":31,"note":"Proteína magra + papa/arroz + verduras","done":true},"almuerzo":{"protein":45,"done":true,"kcal":850,"note":"Pollo/pescado + arroz + palta + ensalada"}},"water":6},"2026-12-15":{"runKm":0,"dailyNote":"Comí chatarra hoy:\nUn helado\nEmpanada de manjar\nCaracol","sleepHours":7.5,"creatine":true,"meals":{"almuerzo":{"kcal":850,"note":"Churrasco + Garbanzos ","protein":45,"done":true},"cena":{"done":true,"protein":31,"kcal":660,"note":"Proteína magra + papa/arroz + verduras"},"desayuno":{"done":true,"protein":32,"kcal":620,"note":"Avena cocida + 2 huevos + pan con queso"},"merienda":{"kcal":420,"note":"Yogurt griego / fruta / frutos secos","done":false,"protein":22}},"water":8,"football":false,"workout":{"done":true,"completedExercises":[0,1,2,3,4],"routineId":"martes"}},"2026-12-13":{"dailyNote":"","creatine":true,"workout":{"done":false,"routineId":null,"completedExercises":[]},"runKm":0,"water":0,"meals":{"almuerzo":{"done":true,"protein":38,"note":"Chicharrón de cerdo + camote + papa + salsa criolla (cebolla)","kcal":820},"cena":{"note":"Proteína magra + papa/arroz + verduras","protein":31,"kcal":660,"done":false},"desayuno":{"note":"Avena cocida + 2 huevos + pan con queso","kcal":620,"protein":32,"done":false},"merienda":{"protein":5,"note":"Helado de crema (~260 kcal) + mazamorra de manzana (~200 kcal)","kcal":460,"done":true}},"football":false,"sleepHours":0}},"verticeConfig":{"hourRate":1.5,"kgCost":75,"marginPct":120},"quotes":[{"price":160,"hours":4,"status":"cotizado","kgCost":75,"id":"q_1797279990297","client":"Casco Daft Punk","baseCost":15,"profit":145,"date":"2026-12-14","grams":120},{"baseCost":1.72,"hours":0.5,"id":"q_20261213_1","price":4,"status":"vendido","kgCost":70,"client":"Separador de Páginas Taylor","date":"2026-12-13","grams":13.81,"profit":2.28},{"profit":6.17,"client":"Lobo Stray Kids","grams":18.52,"price":11.5,"kgCost":72,"status":"vendido","id":"q_20261213_2","hours":2,"date":"2026-12-13","baseCost":5.33},{"client":"BTS Accesorios","price":20,"hours":5,"date":"2026-12-13","profit":10.94,"baseCost":9.06,"grams":21.7,"id":"q_20261213_3","status":"vendido","kgCost":72},{"price":45,"baseCost":20.51,"client":"2 Gafas Cíclope","hours":8.6,"profit":24.49,"kgCost":72,"status":"vendido","date":"2026-12-13","grams":12.6,"id":"q_20261213_4"}],"finances":[{"scope":"personal","category":"Gustos / Otros","createdAt":1797389387115,"id":"fin_1797389387115","note":"","amount":9.7,"date":"2026-12-15","type":"gasto"},{"amount":69,"type":"gasto","date":"2026-12-15","id":"fin_1797389214695","category":"Regalo","createdAt":1797389214695,"scope":"personal","note":"Cafetera para Mamá de Ale"},{"scope":"vertice","id":"fin_1797376003809","createdAt":1797376003809,"note":"","category":"Empaque","amount":12.5,"date":"2026-12-15","type":"gasto"},{"id":"fin_1797375115129","createdAt":1797375115129,"date":"2026-12-15","amount":5,"type":"gasto","note":"","category":"Comida / Salidas","scope":"personal"},{"amount":3,"note":"","createdAt":1797374305511,"id":"fin_1797374305511","scope":"vertice","category":"Transporte / Gasolina","date":"2026-12-15","type":"gasto"},{"scope":"personal","note":"","amount":8.5,"type":"gasto","date":"2026-12-15","category":"Comida / Salidas","id":"fin_1797371615406","createdAt":1797371615406},{"amount":3,"category":"Filamento / Insumos 3D","note":"","scope":"vertice","createdAt":1797371602377,"id":"fin_1797371602377","type":"gasto","date":"2026-12-15"},{"note":"","scope":"vertice","id":"fin_1797368741792","amount":3.5,"date":"2026-12-15","type":"gasto","createdAt":1797368741792,"category":"Transporte / Gasolina"},{"amount":4,"note":"","id":"fin_1797368733887","createdAt":1797368733887,"scope":"personal","date":"2026-12-15","type":"gasto","category":"Comida / Salidas"},{"id":"fin_1797359498842","date":"2026-12-15","scope":"personal","type":"ingreso","category":"Ventas Vértice 3D","createdAt":1797359498842,"note":"","amount":50},{"id":"fin_1797307927496","date":"2026-12-14","type":"gasto","amount":33.02,"category":"Gym / Salud","note":"Accesorios para deporte","scope":"personal","createdAt":1797307927496},{"date":"2026-12-14","type":"gasto","createdAt":1797307858752,"id":"fin_1797307858752","note":"Maceta+Chocolate+Atun","amount":14.7,"category":"Gustos / Otros","scope":"personal"},{"category":"Filamento / Insumos 3D","createdAt":1797307801216,"date":"2026-12-14","id":"fin_1797307801216","type":"gasto","amount":16.22,"note":"Pegatinas NFC","scope":"vertice"}],"customFinTags":{"gasto":["Empaque","Regalo"],"ingreso":[]},"notes":[{"text":"Revisar stock y flujo de ventas de la semana","pinned":true,"id":"n1","done":true,"category":"Sutepra"},{"id":"n2","pinned":true,"done":true,"text":"Organizar pedidos de maquetas e impresiones","category":"Vértice 3D"},{"text":"Avanzar pendientes de Arquitectura USAT","category":"Universidad","pinned":false,"done":false,"id":"n3"}],"syncedLog_2026_12_13":true,"syncedQuotes_2026_12_13":true,"updatedAt":1797401535933};
+    if (backupObj && backupObj.days) {
+      Object.keys(backupObj.days).forEach(function(k) { normalizeDayMeals(backupObj.days[k]); });
+      if (typeof db !== 'undefined' && (!db.days || Object.keys(db.days).length === 0)) {
+        Object.assign(db, backupObj);
+        if (typeof saveDB === 'function') saveDB();
+        if (typeof renderAll === 'function') renderAll();
+      }
+    }
+  } catch (e) { console.error(e); }
+
+  function syncKeyUI() {
+    var k = (localStorage.getItem(KEY_NAME) || '').trim();
+    var inp = document.getElementById('input-gemini-api-key');
+    var badge = document.getElementById('gemini-key-badge');
+    if (inp && k && !inp.value) inp.value = k;
+    if (badge) {
+      badge.textContent = k ? 'API Key activa' : 'Sin API Key';
+      badge.className = k
+        ? 'rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-300'
+        : 'rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300';
+    }
+  }
+
+  function compressImg(file, maxDim, q) {
+    return new Promise(function(resolve, reject) {
+      var r = new FileReader();
+      r.onload = function(ev) {
+        var img = new Image();
+        img.onload = function() {
+          var w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          var c = document.getElementById('nut-resize-canvas') || document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', q));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function scanFood(file) {
+    var apiKey = (localStorage.getItem(KEY_NAME) || '').trim();
+    if (!apiKey) {
+      if (typeof showToast === 'function') showToast('Pega y guarda primero tu API Key (AIza...)');
+      return null;
+    }
+    var imgs = await Promise.all([compressImg(file, 800, 0.75), compressImg(file, 220, 0.65)]);
+    var b64 = imgs[0].split(',')[1];
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+    var resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [
+          { text: 'Identifica este plato o bebida en espanol de forma breve y estima sus macros totales.' },
+          { inlineData: { mimeType: 'image/jpeg', data: b64 } }
+        ]}],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              dishName: { type: 'STRING' },
+              calories: { type: 'NUMBER' },
+              protein: { type: 'NUMBER' },
+              carbs: { type: 'NUMBER' },
+              fat: { type: 'NUMBER' }
+            },
+            required: ['dishName', 'calories', 'protein', 'carbs', 'fat']
+          }
+        }
+      })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var data = await resp.json();
+    var p = JSON.parse(data.candidates[0].content.parts[0].text);
+    return {
+      dishName: String(p.dishName || 'Comida'),
+      kcal: Math.round(Number(p.calories) || 0),
+      protein: Math.round(Number(p.protein) || 0),
+      carbs: Math.round(Number(p.carbs) || 0),
+      fat: Math.round(Number(p.fat) || 0),
+      photoThumb: imgs[1]
+    };
+  }
+
+  function renderBlocks() {
+    var list = document.getElementById('nutricion-meals-list');
+    if (!list || typeof db === 'undefined') return;
+    if (!db.days[selectedDate]) {
+      db.days[selectedDate] = { meals: {}, snacks: [], creatine: false, water: 0, sleepHours: 0, workout: { routineId: null, completedExercises: [], done: false }, football: false, runKm: 0, dailyNote: '' };
+    }
+    normalizeDayMeals(db.days[selectedDate]);
+    var rec = db.days[selectedDate];
+
+    var blocks = [
+      { key: 'desayuno', label: '1. Desayuno' },
+      { key: 'almuerzo', label: '2. Almuerzo' },
+      { key: 'entrecena', label: '3. Entrecena' },
+      { key: 'cena', label: '4. Cena' }
+    ];
+
+    var totP = 0, totK = 0, totC = 0, totF = 0;
+    var html = blocks.map(function(b) {
+      var item = rec.meals[b.key];
+      if (item.done) {
+        totP += Number(item.protein) || 0;
+        totK += Number(item.kcal) || 0;
+        totC += Number(item.carbs) || 0;
+        totF += Number(item.fat) || 0;
+      }
+      var boxCls = item.done ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-slate-800 bg-slate-900/60';
+      var chkCls = item.done ? 'bg-emerald-500 text-slate-950' : 'border border-slate-600 text-transparent';
+      var thumb = item.photoThumb ? '<img src="' + item.photoThumb + '" class="h-12 w-12 rounded-lg object-cover border border-slate-700 shrink-0" />' : '';
+      return '<div class="rounded-xl border ' + boxCls + ' p-4 space-y-3">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<button data-b-toggle="' + b.key + '" type="button" class="flex items-center gap-2.5 text-left">' +
+            '<span class="h-6 w-6 rounded-lg flex items-center justify-center ' + chkCls + '"><i data-lucide="check" class="w-4 h-4"></i></span>' +
+            '<span class="text-sm font-bold text-white">' + b.label + '</span>' +
+          '</button>' +
+          '<label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 px-2.5 py-1.5 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25">' +
+            '<i data-lucide="camera" class="w-3.5 h-3.5"></i> Analizar foto' +
+            '<input type="file" accept="image/*" capture="environment" data-b-photo="' + b.key + '" class="hidden" />' +
+          '</label>' +
+        '</div>' +
+        '<div class="flex items-center gap-3">' + thumb +
+          '<input data-b-field="note" data-b-key="' + b.key + '" type="text" value="' + (item.note || '').replace(/"/g, '&quot;') + '" class="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-200" placeholder="Plato o alimento" />' +
+        '</div>' +
+        '<div class="grid grid-cols-4 gap-2">' +
+          '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Prot (g)</div><input data-b-field="protein" data-b-key="' + b.key + '" type="number" value="' + (item.protein || 0) + '" class="w-full bg-transparent text-xs font-bold text-emerald-300" /></div>' +
+          '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Kcal</div><input data-b-field="kcal" data-b-key="' + b.key + '" type="number" value="' + (item.kcal || 0) + '" class="w-full bg-transparent text-xs font-bold text-amber-300" /></div>' +
+          '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Carbs (g)</div><input data-b-field="carbs" data-b-key="' + b.key + '" type="number" value="' + (item.carbs || 0) + '" class="w-full bg-transparent text-xs font-bold text-sky-300" /></div>' +
+          '<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5"><div class="text-[9px] text-slate-400">Grasas (g)</div><input data-b-field="fat" data-b-key="' + b.key + '" type="number" value="' + (item.fat || 0) + '" class="w-full bg-transparent text-xs font-bold text-rose-300" /></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    rec.snacks.forEach(function(s) {
+      totP += Number(s.protein) || 0;
+      totK += Number(s.kcal) || 0;
+      totC += Number(s.carbs) || 0;
+      totF += Number(s.fat) || 0;
+    });
+
+    var snacksRows = rec.snacks.map(function(s, i) {
+      var sThumb = s.photoThumb ? '<img src="' + s.photoThumb + '" class="h-10 w-10 rounded-lg object-cover border border-slate-700 shrink-0" />' : '';
+      return '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">' +
+        '<div class="flex items-center gap-2 min-w-0">' + sThumb +
+          '<div class="min-w-0"><div class="text-xs font-bold text-white truncate">' + (s.note || 'Snack') + '</div><div class="text-[10px] text-slate-400">' + (s.protein || 0) + 'g P · ' + (s.kcal || 0) + ' kcal</div></div>' +
+        '</div>' +
+        '<button data-snk-del="' + i + '" type="button" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-rose-300">Quitar</button>' +
+      '</div>';
+    }).join('');
+
+    html += '<div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<div><div class="text-sm font-bold text-amber-200">5. Snacks / Calle (Multiples fotos)</div><p class="text-[11px] text-slate-400">Sube todas las fotos extras del dia.</p></div>' +
+        '<label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1.5">' +
+          '<i data-lucide="camera" class="w-3.5 h-3.5"></i> + Foto snack' +
+          '<input type="file" accept="image/*" capture="environment" data-b-photo="snack" class="hidden" />' +
+        '</label>' +
+      '</div>' +
+      '<div class="space-y-2">' + (snacksRows || '<p class="text-xs text-slate-500">Sin snacks hoy.</p>') + '</div>' +
+    '</div>';
+
+    list.innerHTML = html;
+    var elP = document.getElementById('nut-total-protein'); if (elP) elP.textContent = Math.round(totP);
+    var elK = document.getElementById('nut-total-kcal'); if (elK) elK.textContent = Math.round(totK);
+    var elC = document.getElementById('nut-total-carbs'); if (elC) elC.textContent = Math.round(totC);
+    var elF = document.getElementById('nut-total-fat'); if (elF) elF.textContent = Math.round(totF);
+    if (window.lucide) lucide.createIcons();
+  }
+
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('#btn-save-gemini-key')) {
+      var inp = document.getElementById('input-gemini-api-key');
+      var val = inp ? inp.value.trim() : '';
+      if (val) localStorage.setItem(KEY_NAME, val);
+      else localStorage.removeItem(KEY_NAME);
+      syncKeyUI();
+      if (typeof showToast === 'function') showToast(val ? 'API Key guardada' : 'API Key borrada');
+      return;
+    }
+    var tBtn = e.target.closest('[data-b-toggle]');
+    if (tBtn) {
+      var k = tBtn.getAttribute('data-b-toggle');
+      db.days[selectedDate].meals[k].done = !db.days[selectedDate].meals[k].done;
+      if (k === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
+      if (typeof saveDB === 'function') saveDB();
+      renderBlocks();
+      return;
+    }
+    var dBtn = e.target.closest('[data-snk-del]');
+    if (dBtn) {
+      var idx = Number(dBtn.getAttribute('data-snk-del'));
+      db.days[selectedDate].snacks.splice(idx, 1);
+      if (typeof saveDB === 'function') saveDB();
+      renderBlocks();
+      return;
+    }
+    setTimeout(function() { syncKeyUI(); renderBlocks(); }, 40);
+  });
+
+  document.addEventListener('input', function(e) {
+    var inp = e.target.closest('[data-b-field]');
+    if (!inp) return;
+    var k = inp.getAttribute('data-b-key');
+    var f = inp.getAttribute('data-b-field');
+    db.days[selectedDate].meals[k][f] = f === 'note' ? inp.value : (Number(inp.value) || 0);
+    if (k === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
+    if (typeof saveDB === 'function') saveDB();
+  });
+
+  document.addEventListener('change', async function(e) {
+    var pInp = e.target.closest('[data-b-photo]');
+    if (!pInp || !pInp.files || !pInp.files[0]) return;
+    var target = pInp.getAttribute('data-b-photo');
+    var file = pInp.files[0];
+    pInp.value = '';
+    if (typeof showToast === 'function') showToast('Analizando foto con Gemini...');
+    try {
+      var res = await scanFood(file);
+      if (!res) return;
+      if (target === 'snack') {
+        db.days[selectedDate].snacks.push({ id: 's_' + Date.now(), note: res.dishName, kcal: res.kcal, protein: res.protein, carbs: res.carbs, fat: res.fat, photoThumb: res.photoThumb });
+      } else {
+        db.days[selectedDate].meals[target] = { done: true, note: res.dishName, kcal: res.kcal, protein: res.protein, carbs: res.carbs, fat: res.fat, photoThumb: res.photoThumb };
+        if (target === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
+      }
+      if (typeof saveDB === 'function') saveDB();
+      renderBlocks();
+      if (typeof showToast === 'function') showToast('Detectado: ' + res.dishName + ' (' + res.protein + 'g P)');
+    } catch (err) {
+      console.error(err);
+      if (typeof showToast === 'function') showToast('Error de API Key o red. Usa una clave AIza...');
+    }
+  });
+
+  syncKeyUI();
+  renderBlocks();
+})();
+</script>
 </body>
 </html>
