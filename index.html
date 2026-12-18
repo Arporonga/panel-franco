@@ -3403,6 +3403,7 @@
   }
 
   function renderBlocks() {
+    var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
     var list = document.getElementById('nutricion-meals-list');
     if (!list || typeof db === 'undefined') return;
     if (!db.days[window.selectedDate]) {
@@ -3572,6 +3573,7 @@
     if(!Array.isArray(d.snacks))d.snacks=[];
   }
   function paint(){
+    var ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;
     var list=document.getElementById('nutricion-meals-list');
     if(!list||typeof db==='undefined')return;
     if(list.getAttribute('data-cam-ok')==='1'&&list.querySelector('[data-c-photo]'))return;
