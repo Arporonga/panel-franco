@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -1378,7 +1378,7 @@
       let db = loadDB();
       saveDB();
       let todayKey = getLocalDateKey();
-      let selectedDate = todayKey;
+      var selectedDate = window.selectedDate = todayKey;
       let activeTab = 'hoy';
       let activeProjSub = 'vertice';
       let v3dFilter = 'todos';
@@ -1543,7 +1543,7 @@
       }
 
       function setSelectedDate(dateKey) {
-        selectedDate = dateKey;
+        selectedDate = window.selectedDate = dateKey;
         const rec = getDayReadOnly(selectedDate);
         activeRoutineViewId = rec.workout.routineId || getSuggestedRoutineId(selectedDate);
         renderAll();
@@ -3405,11 +3405,11 @@
   function renderBlocks() {
     var list = document.getElementById('nutricion-meals-list');
     if (!list || typeof db === 'undefined') return;
-    if (!db.days[selectedDate]) {
-      db.days[selectedDate] = { meals: {}, snacks: [], creatine: false, water: 0, sleepHours: 0, workout: { routineId: null, completedExercises: [], done: false }, football: false, runKm: 0, dailyNote: '' };
+    if (!db.days[window.selectedDate]) {
+      db.days[window.selectedDate] = { meals: {}, snacks: [], creatine: false, water: 0, sleepHours: 0, workout: { routineId: null, completedExercises: [], done: false }, football: false, runKm: 0, dailyNote: '' };
     }
-    normalizeDayMeals(db.days[selectedDate]);
-    var rec = db.days[selectedDate];
+    normalizeDayMeals(db.days[window.selectedDate]);
+    var rec = db.days[window.selectedDate];
 
     var blocks = [
       { key: 'desayuno', label: '1. Desayuno' },
@@ -3502,8 +3502,8 @@
     var tBtn = e.target.closest('[data-b-toggle]');
     if (tBtn) {
       var k = tBtn.getAttribute('data-b-toggle');
-      db.days[selectedDate].meals[k].done = !db.days[selectedDate].meals[k].done;
-      if (k === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
+      db.days[window.selectedDate].meals[k].done = !db.days[window.selectedDate].meals[k].done;
+      if (k === 'entrecena') db.days[window.selectedDate].meals.merienda = Object.assign({}, db.days[window.selectedDate].meals.entrecena);
       if (typeof saveDB === 'function') saveDB();
       renderBlocks();
       return;
@@ -3511,7 +3511,7 @@
     var dBtn = e.target.closest('[data-snk-del]');
     if (dBtn) {
       var idx = Number(dBtn.getAttribute('data-snk-del'));
-      db.days[selectedDate].snacks.splice(idx, 1);
+      db.days[window.selectedDate].snacks.splice(idx, 1);
       if (typeof saveDB === 'function') saveDB();
       renderBlocks();
       return;
@@ -3524,8 +3524,8 @@
     if (!inp) return;
     var k = inp.getAttribute('data-b-key');
     var f = inp.getAttribute('data-b-field');
-    db.days[selectedDate].meals[k][f] = f === 'note' ? inp.value : (Number(inp.value) || 0);
-    if (k === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
+    db.days[window.selectedDate].meals[k][f] = f === 'note' ? inp.value : (Number(inp.value) || 0);
+    if (k === 'entrecena') db.days[window.selectedDate].meals.merienda = Object.assign({}, db.days[window.selectedDate].meals.entrecena);
     if (typeof saveDB === 'function') saveDB();
   });
 
@@ -3540,10 +3540,10 @@
       var res = await scanFood(file);
       if (!res) return;
       if (target === 'snack') {
-        db.days[selectedDate].snacks.push({ id: 's_' + Date.now(), note: res.dishName, kcal: res.kcal, protein: res.protein, carbs: res.carbs, fat: res.fat, photoThumb: res.photoThumb });
+        db.days[window.selectedDate].snacks.push({ id: 's_' + Date.now(), note: res.dishName, kcal: res.kcal, protein: res.protein, carbs: res.carbs, fat: res.fat, photoThumb: res.photoThumb });
       } else {
-        db.days[selectedDate].meals[target] = { done: true, note: res.dishName, kcal: res.kcal, protein: res.protein, carbs: res.carbs, fat: res.fat, photoThumb: res.photoThumb };
-        if (target === 'entrecena') db.days[selectedDate].meals.merienda = Object.assign({}, db.days[selectedDate].meals.entrecena);
+        db.days[window.selectedDate].meals[target] = { done: true, note: res.dishName, kcal: res.kcal, protein: res.protein, carbs: res.carbs, fat: res.fat, photoThumb: res.photoThumb };
+        if (target === 'entrecena') db.days[window.selectedDate].meals.merienda = Object.assign({}, db.days[window.selectedDate].meals.entrecena);
       }
       if (typeof saveDB === 'function') saveDB();
       renderBlocks();
@@ -3575,9 +3575,9 @@
     var list=document.getElementById('nutricion-meals-list');
     if(!list||typeof db==='undefined')return;
     if(list.getAttribute('data-cam-ok')==='1'&&list.querySelector('[data-c-photo]'))return;
-    if(!db.days[selectedDate])db.days[selectedDate]={meals:{},snacks:[],creatine:false,water:0,sleepHours:0,workout:{routineId:null,completedExercises:[],done:false},football:false,runKm:0,dailyNote:''};
-    norm(db.days[selectedDate]);
-    var rec=db.days[selectedDate],tp=0,tk=0,tc=0,tf=0;
+    if(!db.days[window.selectedDate])db.days[window.selectedDate]={meals:{},snacks:[],creatine:false,water:0,sleepHours:0,workout:{routineId:null,completedExercises:[],done:false},football:false,runKm:0,dailyNote:''};
+    norm(db.days[window.selectedDate]);
+    var rec=db.days[window.selectedDate],tp=0,tk=0,tc=0,tf=0;
     var bs=[{k:'desayuno',l:'1. Desayuno'},{k:'almuerzo',l:'2. Almuerzo'},{k:'entrecena',l:'3. Entrecena'},{k:'cena',l:'4. Cena'}];
     var out=bs.map(function(b){
       var it=rec.meals[b.k];
@@ -3610,15 +3610,15 @@
     return{dishName:String(p.dishName||'Comida'),kcal:Math.round(+p.calories||0),protein:Math.round(+p.protein||0),carbs:Math.round(+p.carbs||0),fat:Math.round(+p.fat||0),photoThumb:ims[1]};
   }
   document.addEventListener('click',function(e){
-    var t=e.target.closest('[data-c-tog]');if(t){var k=t.getAttribute('data-c-tog');db.days[selectedDate].meals[k].done=!db.days[selectedDate].meals[k].done;if(k==='entrecena')db.days[selectedDate].meals.merienda=Object.assign({},db.days[selectedDate].meals.entrecena);if(typeof saveDB==='function')saveDB();ref();return;}
-    var d=e.target.closest('[data-c-del]');if(d){db.days[selectedDate].snacks.splice(+d.getAttribute('data-c-del'),1);if(typeof saveDB==='function')saveDB();ref();return;}
+    var t=e.target.closest('[data-c-tog]');if(t){var k=t.getAttribute('data-c-tog');db.days[window.selectedDate].meals[k].done=!db.days[window.selectedDate].meals[k].done;if(k==='entrecena')db.days[window.selectedDate].meals.merienda=Object.assign({},db.days[window.selectedDate].meals.entrecena);if(typeof saveDB==='function')saveDB();ref();return;}
+    var d=e.target.closest('[data-c-del]');if(d){db.days[window.selectedDate].snacks.splice(+d.getAttribute('data-c-del'),1);if(typeof saveDB==='function')saveDB();ref();return;}
     setTimeout(ref,80);
   });
   document.addEventListener('input',function(e){
     var i=e.target.closest('[data-c-f]');if(!i)return;
     var k=i.getAttribute('data-c-k'),f=i.getAttribute('data-c-f');
-    db.days[selectedDate].meals[k][f]=f==='note'?i.value:(+i.value||0);
-    if(k==='entrecena')db.days[selectedDate].meals.merienda=Object.assign({},db.days[selectedDate].meals.entrecena);
+    db.days[window.selectedDate].meals[k][f]=f==='note'?i.value:(+i.value||0);
+    if(k==='entrecena')db.days[window.selectedDate].meals.merienda=Object.assign({},db.days[window.selectedDate].meals.entrecena);
     if(typeof saveDB==='function')saveDB();
   });
   document.addEventListener('change',async function(e){
@@ -3627,8 +3627,8 @@
     if(typeof showToast==='function')showToast('Analizando foto...');
     try{
       var r=await scan(fl);if(!r)return;
-      if(tg==='snack')db.days[selectedDate].snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb});
-      else{db.days[selectedDate].meals[tg]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb};if(tg==='entrecena')db.days[selectedDate].meals.merienda=Object.assign({},db.days[selectedDate].meals.entrecena);}
+      if(tg==='snack')db.days[window.selectedDate].snacks.push({id:'s_'+Date.now(),note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb});
+      else{db.days[window.selectedDate].meals[tg]={done:true,note:r.dishName,kcal:r.kcal,protein:r.protein,carbs:r.carbs,fat:r.fat,photoThumb:r.photoThumb};if(tg==='entrecena')db.days[window.selectedDate].meals.merienda=Object.assign({},db.days[window.selectedDate].meals.entrecena);}
       if(typeof saveDB==='function')saveDB();ref();
       if(typeof showToast==='function')showToast('Detectado: '+r.dishName+' ('+r.protein+'g P)');
     }catch(er){if(typeof showToast==='function')showToast('Error foto: '+(er.message||'revisa API Key'));}
