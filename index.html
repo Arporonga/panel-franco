@@ -3648,7 +3648,7 @@
 <script>
 (function(){
   var K='franco_gemini_api_key', BACKUP_K='franco_nutricion_backup_v1', busy=false;
-  function getDt(){return(typeof selectedDate!=='undefined'&&selectedDate)?selectedDate:new Date().toISOString().slice(0,10);}
+  function getDt(){if(window.selectedDate)return window.selectedDate;var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
   function getApiKey(){
     var c=[document.getElementById('gemini-api-key-input'),document.querySelector('input[placeholder*="AIza"]'),document.querySelector('input[placeholder*="API"]'),document.querySelector('input[type="password"]')];
     for(var i=0;i<c.length;i++){if(c[i]&&c[i].value&&c[i].value.trim().length>10){var v=c[i].value.trim();localStorage.setItem(K,v);return v;}}
